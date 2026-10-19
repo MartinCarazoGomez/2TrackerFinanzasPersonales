@@ -1,0 +1,108 @@
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-bottom: 1.4rem;
+}
+
+.summary__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.summary__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.summary__value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.summary__card--ingreso .summary__value {
+  color: #15803d;
+}
+
+.summary__card--gasto .summary__value {
+  color: #be123c;
+}
+
+.summary__balance {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.summary__balance strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.summary__balance--pos {
+  color: #15803d !important;
+}
+
+.summary__balance--neg {
+  color: #be123c !important;
+}
+
+.mov-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  padding: 0.25rem 0.9rem;
+}
+
+.fab {
+  position: fixed;
+  right: max(1.1rem, env(safe-area-inset-right));
+  bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 3.4rem;
+  height: 3.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.85rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 40%, transparent);
+  display: grid;
+  place-items: center;
+}
+
+.fab:hover {
+  filter: brightness(0.96);
+}
+
+.fab span {
+  transform: translateY(-1px);
+}
+
+@media (min-width: 720px) {
+  .fab {
+    right: max(calc(50% - 360px + 1.1rem), 1.1rem);
+    bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}

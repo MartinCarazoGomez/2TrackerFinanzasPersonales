@@ -1,0 +1,35 @@
+.si-no {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem;
+  padding: 0.18rem;
+  border-radius: 0.65rem;
+  background: var(--bg);
+}
+
+.si-no__btn {
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  min-width: 2.6rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.si-no__btn.is-yes {
+  background: #15803d18;
+  color: #15803d;
+}
+
+.si-no__btn.is-yes.is-paid {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.si-no__btn.is-no {
+  background: #be123c14;
+  color: #be123c;
+}

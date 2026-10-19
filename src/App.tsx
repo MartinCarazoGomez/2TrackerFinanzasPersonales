@@ -1,0 +1,38 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BottomNav } from './components/BottomNav'
+import { MovimientosProvider } from './context/MovimientosContext'
+import { PortfolioProvider } from './context/PortfolioContext'
+import { ThemeProvider } from './context/ThemeContext'
+import { Ajustes } from './pages/Ajustes'
+import { Estadisticas } from './pages/Estadisticas'
+import { MovimientoDetalle } from './pages/MovimientoDetalle'
+import { Movimientos } from './pages/Movimientos'
+import { Portfolio } from './pages/Portfolio'
+import './App.css'
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <MovimientosProvider>
+        <PortfolioProvider>
+          {/* HashRouter: ideal para GitHub Pages sin configuración de servidor */}
+          <HashRouter>
+            <div className="app-shell">
+              <main className="app-main">
+                <Routes>
+                  <Route path="/" element={<Movimientos />} />
+                  <Route path="/movimiento/:id" element={<MovimientoDetalle />} />
+                  <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/estadisticas" element={<Estadisticas />} />
+                  <Route path="/ajustes" element={<Ajustes />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </main>
+              <BottomNav />
+            </div>
+          </HashRouter>
+        </PortfolioProvider>
+      </MovimientosProvider>
+    </ThemeProvider>
+  )
+}

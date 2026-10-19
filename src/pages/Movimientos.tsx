@@ -1,0 +1,87 @@
+import { useMemo, useState } from 'react'
+import { AddMovimientoModal } from '../components/AddMovimientoModal'
+import { MovimientoRow } from '../components/MovimientoRow'
+import { useMovimientos } from '../context/MovimientosContext'
+import { APP_NAME } from '../lib/appName'
+import { formatMoney } from '../lib/format'
+import './Movimientos.css'
+
+export function Movimientos() {
+  const { movimientos, addMovimiento } = useMovimientos()
+  const [modalOpen, setModalOpen] = useState(false)
+
+  const { totalIngresos, totalGastos } = useMemo(() => {
+    let ingresos = 0
+    let gastos = 0
+    for (const m of movimientos) {
+      if (m.tipo === 'ingreso') ingresos += m.cantidad
+      else gastos += m.cantidad
+    }
+    return { totalIngresos: ingresos, totalGastos: gastos }
+  }, [movimientos])
+
+  const balance = totalIngresos - totalGastos
+
+  return (
+    <section className="page movimientos">
+      <header className="page__header">
+        <p className="page__eyebrow">{APP_NAME}</p>
+        <h1>Ingresos y gastos</h1>
+      </header>
+
+      <div className="summary">
+        <div className="summary__card summary__card--ingreso">
+          <span className="summary__label">Ingresos</span>
+          <strong className="summary__value">{formatMoney(totalIngresos)}</strong>
+        </div>
+        <div className="summary__card summary__card--gasto">
+          <span className="summary__label">Gastos</span>
+          <strong className="summary__value">{formatMoney(totalGastos)}</strong>
+        </div>
+        <div className="summary__balance">
+          <span>Balance</span>
+          <strong
+            className={
+              balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
+            }
+          >
+            {formatMoney(balance)}
+          </strong>
+        </div>
+      </div>
+
+      {movimientos.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon" aria-hidden="true">
+            ±
+          </div>
+          <h2>Sin movimientos aún</h2>
+          <p>Pulsa el botón + para añadir tu primer ingreso o gasto.</p>
+        </div>
+      ) : (
+        <div className="mov-list" role="list">
+          {movimientos.map((m) => (
+            <div key={m.id} role="listitem">
+              <MovimientoRow movimiento={m} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="fab"
+        aria-label="Añadir movimiento"
+        onClick={() => setModalOpen(true)}
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+
+      <AddMovimientoModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSave={addMovimiento}
+      />
+    </section>
+  )
+}

@@ -1,0 +1,134 @@
+.activo-modal {
+  min-height: min(70dvh, 560px);
+}
+
+.activo-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activo-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.activo-status--err {
+  color: #be123c;
+}
+
+.activo-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.activo-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(42dvh, 360px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--bg);
+}
+
+.activo-result {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.7rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.activo-result:last-child {
+  border-bottom: 0;
+}
+
+.activo-result:hover {
+  background: var(--accent-soft);
+}
+
+.activo-result__symbol {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.activo-result__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.activo-result__name {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.activo-result__type {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.activo-custom-btn {
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.85rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.activo-back {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.activo-selected {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.activo-selected strong {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.activo-selected__type {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.field select {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+}

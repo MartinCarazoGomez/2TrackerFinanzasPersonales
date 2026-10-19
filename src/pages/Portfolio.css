@@ -1,0 +1,130 @@
+.portfolio__header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
+}
+
+.portfolio__header .page__lead {
+  margin-top: 0.5rem;
+}
+
+.portfolio__header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 5vw, 2.35rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.portfolio__add {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: 0.35rem;
+  border: 0;
+  border-radius: 0.85rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.portfolio__add:hover {
+  filter: brightness(0.96);
+}
+
+.holding-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.holding-group h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.holding-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.2rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+.holding-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.85rem 0.15rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.holding-row:last-child {
+  border-bottom: 0;
+}
+
+.holding-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.holding-row__symbol {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.holding-row__name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.holding-row__qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.holding-row__qty strong {
+  font-size: 0.98rem;
+}
+
+.holding-row__qty span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.holding-row__remove {
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.holding-row__remove:hover {
+  color: #be123c;
+}
