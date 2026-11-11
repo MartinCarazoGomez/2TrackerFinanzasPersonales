@@ -75,7 +75,7 @@
 .fab {
   position: fixed;
   right: max(1.1rem, env(safe-area-inset-right));
-  bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-space) + 0.35rem);
   z-index: 40;
   width: 3.4rem;
   height: 3.4rem;
@@ -103,6 +103,5 @@
 @media (min-width: 720px) {
   .fab {
     right: max(calc(50% - 360px + 1.1rem), 1.1rem);
-    bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 }

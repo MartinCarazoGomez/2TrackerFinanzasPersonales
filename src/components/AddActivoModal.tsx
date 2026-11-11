@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { loadCatalog, searchActivos } from '../data/searchActivos'
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
+import { parseDecimal } from '../lib/parseNumber'
 import type { CatalogActivo } from '../types/portfolio'
 import { TIPO_LABELS, type ActivoTipo } from '../types/portfolio'
 import './AddMovimientoModal.css'
@@ -23,6 +25,7 @@ type Step = 'buscar' | 'detalle'
 
 export function AddActivoModal({ open, onClose, onSave }: Props) {
   const titleId = useId()
+  useBodyScrollLock(open)
   const [catalog, setCatalog] = useState<CatalogActivo[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,11 +101,11 @@ export function AddActivoModal({ open, onClose, onSave }: Props) {
 
   function handleSave(e: FormEvent) {
     e.preventDefault()
-    const qty = Number(cantidad.replace(',', '.'))
+    const qty = parseDecimal(cantidad)
     if (!Number.isFinite(qty) || qty <= 0) return
 
     const precio = precioMedio.trim()
-      ? Number(precioMedio.replace(',', '.'))
+      ? parseDecimal(precioMedio)
       : undefined
     if (precio !== undefined && (!Number.isFinite(precio) || precio < 0)) return
 
@@ -265,28 +268,29 @@ export function AddActivoModal({ open, onClose, onSave }: Props) {
             <label className="field">
               <span>
                 {selected?.type === 'divisa' || customTipo === 'divisa'
-                  ? 'Cantidad'
-                  : 'Cantidad (unidades / acciones)'}
+                  ? 'Cantidad (unidades de divisa, admite decimales)'
+                  : 'Unidades (admite decimales, p. ej. 3,42)'}
               </span>
               <input
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0.00000001"
-                step="any"
                 required
                 autoFocus
+                placeholder="Ej. 3,42"
                 value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)}
               />
             </label>
+            <p className="activo-field-hint">
+              El valor del portfolio se calcula: unidades × precio actual de
+              mercado.
+            </p>
 
             <label className="field">
-              <span>Precio medio (opcional)</span>
+              <span>Precio de compra medio (opcional, histórico)</span>
               <input
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
                 placeholder="0,00"
                 value={precioMedio}
                 onChange={(e) => setPrecioMedio(e.target.value)}

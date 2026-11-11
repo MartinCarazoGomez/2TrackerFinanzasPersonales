@@ -11,9 +11,7 @@
 }
 
 .mov-row:hover {
-  background: color-mix(in srgb, var(--accent-soft) 35%, transparent);
-  margin-inline: -0.55rem;
-  padding-inline: 0.75rem;
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   border-radius: 0.75rem;
 }
 

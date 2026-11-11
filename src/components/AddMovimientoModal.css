@@ -21,6 +21,8 @@
   width: min(480px, 100%);
   max-height: min(92dvh, 720px);
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 1.1rem 1.15rem calc(1.2rem + env(safe-area-inset-bottom));
   border-radius: 1.25rem 1.25rem 0 0;
   background: var(--surface);

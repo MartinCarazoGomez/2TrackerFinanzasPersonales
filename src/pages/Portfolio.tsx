@@ -1,9 +1,54 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AddActivoModal } from '../components/AddActivoModal'
 import { usePortfolio } from '../context/PortfolioContext'
-import { APP_NAME } from '../lib/appName'
-import { TIPO_LABELS } from '../types/portfolio'
+import { useLiveQuotes } from '../hooks/useLiveQuotes'
+import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
+import {
+  convertAmount,
+  DISPLAY_CURRENCIES,
+  getRates,
+  type DisplayCurrency,
+} from '../lib/fx'
+import {
+  TIPO_LABELS,
+  type ActivoTipo,
+  type Holding,
+} from '../types/portfolio'
 import './Portfolio.css'
+
+type PortfolioFilter =
+  | 'todo'
+  | 'cash'
+  | 'acciones'
+  | 'cash-acciones'
+  | 'cripto'
+
+const FILTERS: { id: PortfolioFilter; label: string }[] = [
+  { id: 'todo', label: 'Todo' },
+  { id: 'cash', label: 'Solo cash' },
+  { id: 'acciones', label: 'Acciones' },
+  { id: 'cash-acciones', label: 'Cash + acciones' },
+  { id: 'cripto', label: 'Criptomonedas' },
+]
+
+const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono']
+
+function matchesFilter(h: Holding, filter: PortfolioFilter): boolean {
+  switch (filter) {
+    case 'todo':
+      return true
+    case 'cash':
+      return h.tipo === 'divisa'
+    case 'acciones':
+      return ACCIONES_TIPOS.includes(h.tipo)
+    case 'cash-acciones':
+      return h.tipo === 'divisa' || ACCIONES_TIPOS.includes(h.tipo)
+    case 'cripto':
+      return h.tipo === 'crypto'
+    default:
+      return true
+  }
+}
 
 function formatValor(amount: number, moneda: string): string {
   try {
@@ -17,27 +62,137 @@ function formatValor(amount: number, moneda: string): string {
   }
 }
 
+function formatPrice(amount: number, moneda: string): string {
+  const digits = amount >= 100 ? 2 : amount >= 1 ? 4 : 6
+  try {
+    return new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: moneda.length === 3 ? moneda : 'USD',
+      maximumFractionDigits: digits,
+    }).format(amount)
+  } catch {
+    return `${amount.toLocaleString('es-ES', { maximumFractionDigits: digits })} ${moneda}`
+  }
+}
+
+function formatUnits(n: number): string {
+  return n.toLocaleString('es-ES', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 8,
+  })
+}
+
+function readDisplayCurrency(): DisplayCurrency {
+  try {
+    const stored = localStorage.getItem(`${APP_STORAGE_PREFIX}-display-currency`)
+    if (
+      stored &&
+      (DISPLAY_CURRENCIES as readonly string[]).includes(stored)
+    ) {
+      return stored as DisplayCurrency
+    }
+  } catch {
+    /* ignore */
+  }
+  return 'EUR'
+}
+
 export function Portfolio() {
   const { holdings, addHolding, removeHolding } = usePortfolio()
   const [modalOpen, setModalOpen] = useState(false)
+  const [filter, setFilter] = useState<PortfolioFilter>('todo')
+  const [displayCurrency, setDisplayCurrency] =
+    useState<DisplayCurrency>(readDisplayCurrency)
+  const [rates, setRates] = useState<Record<string, number>>({ EUR: 1 })
+  const { quotes, tickAt } = useLiveQuotes(holdings)
+
+  useEffect(() => {
+    let cancelled = false
+    void getRates(displayCurrency).then((c) => {
+      if (!cancelled) setRates(c.rates)
+    })
+    const id = window.setInterval(() => {
+      void getRates(displayCurrency).then((c) => {
+        if (!cancelled) setRates(c.rates)
+      })
+    }, 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [displayCurrency])
+
+  function onCurrencyChange(code: DisplayCurrency) {
+    setDisplayCurrency(code)
+    try {
+      localStorage.setItem(`${APP_STORAGE_PREFIX}-display-currency`, code)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const filtered = useMemo(
+    () => holdings.filter((h) => matchesFilter(h, filter)),
+    [holdings, filter],
+  )
 
   const grouped = useMemo(() => {
     const order = [
+      'divisa',
       'accion',
       'etf',
       'indice',
-      'crypto',
       'bono',
-      'divisa',
+      'crypto',
       'otro',
     ] as const
     return order
       .map((tipo) => ({
         tipo,
-        items: holdings.filter((h) => h.tipo === tipo),
+        items: filtered.filter((h) => h.tipo === tipo),
       }))
       .filter((g) => g.items.length > 0)
-  }, [holdings])
+  }, [filtered])
+
+  const filterLabel =
+    FILTERS.find((f) => f.id === filter)?.label ?? 'Todo'
+
+  const totalDisplay = useMemo(() => {
+    let sum = 0
+    let hasAny = false
+    for (const h of filtered) {
+      const q = quotes[h.id]
+      if (h.tipo === 'divisa') {
+        sum += convertAmount(
+          h.cantidad,
+          h.symbol.toUpperCase(),
+          displayCurrency,
+          rates,
+          displayCurrency,
+        )
+        hasAny = true
+        continue
+      }
+      const unitNative = q?.price ?? h.precioMedio
+      if (unitNative == null) continue
+      const fromCurrency = q?.currency ?? h.moneda
+      sum += convertAmount(
+        h.cantidad * unitNative,
+        fromCurrency,
+        displayCurrency,
+        rates,
+        displayCurrency,
+      )
+      hasAny = true
+    }
+    return hasAny ? sum : null
+  }, [filtered, quotes, rates, displayCurrency])
+
+  const clock = new Date(tickAt).toLocaleTimeString('es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
 
   return (
     <section className="page portfolio">
@@ -50,14 +205,64 @@ export function Portfolio() {
         >
           +
         </button>
-        <div>
+        <div className="portfolio__header-text">
           <p className="page__eyebrow">{APP_NAME}</p>
           <h1>Portfolio</h1>
           <p className="page__lead">
-            Acciones, índices, criptos, divisas y el resto de tus carteras.
+            Introduce unidades (también decimales, p. ej. 3,42 acciones) y el
+            valor se calcula con el precio actual.
           </p>
         </div>
+        <label className="portfolio__fx">
+          <span className="portfolio__fx-label">Divisa</span>
+          <select
+            value={displayCurrency}
+            aria-label="Divisa de visualización"
+            onChange={(e) =>
+              onCurrencyChange(e.target.value as DisplayCurrency)
+            }
+          >
+            {DISPLAY_CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
+
+      <div className="portfolio__filters" role="tablist" aria-label="Vista">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            className={`portfolio__filter${filter === f.id ? ' is-active' : ''}`}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {holdings.length > 0 ? (
+        <div className="portfolio__summary">
+          <div>
+            <span className="portfolio__summary-label">
+              Total · {filterLabel}
+            </span>
+            <strong>
+              {totalDisplay != null
+                ? formatValor(totalDisplay, displayCurrency)
+                : '—'}
+            </strong>
+          </div>
+          <p className="portfolio__live" aria-live="polite">
+            En vivo · {clock}
+          </p>
+        </div>
+      ) : null}
 
       {holdings.length === 0 ? (
         <div className="empty-state">
@@ -66,9 +271,17 @@ export function Portfolio() {
           </div>
           <h2>Portfolio vacío</h2>
           <p>
-            Pulsa + para buscar un activo (p. ej. Apple, S&P 500, Bitcoin) y
-            añadirlo.
+            Pulsa + para añadir unidades de un activo (acciones, cash o
+            cripto).
           </p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon" aria-hidden="true">
+            ◇
+          </div>
+          <h2>Nada en esta vista</h2>
+          <p>Cambia el filtro o añade activos de este tipo.</p>
         </div>
       ) : (
         <div className="holding-groups">
@@ -77,26 +290,97 @@ export function Portfolio() {
               <h2>{TIPO_LABELS[group.tipo]}</h2>
               <ul className="holding-list">
                 {group.items.map((h) => {
-                  const valor =
-                    h.precioMedio !== undefined
-                      ? h.cantidad * h.precioMedio
-                      : undefined
+                  const q = quotes[h.id]
+                  const unitNative =
+                    h.tipo === 'divisa' ? 1 : (q?.price ?? h.precioMedio)
+                  const nativeCurrency =
+                    h.tipo === 'divisa'
+                      ? h.symbol.toUpperCase()
+                      : (q?.currency ?? h.moneda)
+
+                  const unitDisplay =
+                    unitNative == null
+                      ? undefined
+                      : h.tipo === 'divisa'
+                        ? convertAmount(
+                            1,
+                            nativeCurrency,
+                            displayCurrency,
+                            rates,
+                            displayCurrency,
+                          )
+                        : convertAmount(
+                            unitNative,
+                            nativeCurrency,
+                            displayCurrency,
+                            rates,
+                            displayCurrency,
+                          )
+
+                  const valorDisplay =
+                    unitNative == null
+                      ? undefined
+                      : h.tipo === 'divisa'
+                        ? convertAmount(
+                            h.cantidad,
+                            nativeCurrency,
+                            displayCurrency,
+                            rates,
+                            displayCurrency,
+                          )
+                        : convertAmount(
+                            h.cantidad * unitNative,
+                            nativeCurrency,
+                            displayCurrency,
+                            rates,
+                            displayCurrency,
+                          )
+
+                  const change = q?.changePct
+                  const changeClass =
+                    change == null ? '' : change >= 0 ? 'is-up' : 'is-down'
+
                   return (
                     <li key={h.id} className="holding-row">
                       <div className="holding-row__main">
                         <span className="holding-row__symbol">{h.symbol}</span>
                         <span className="holding-row__name">{h.name}</span>
+                        {unitDisplay != null ? (
+                          <span className="holding-row__price">
+                            <span className="holding-row__price-label">
+                              Precio
+                            </span>
+                            {formatPrice(unitDisplay, displayCurrency)}
+                            {change != null && h.tipo !== 'divisa' ? (
+                              <span
+                                className={`holding-row__chg ${changeClass}`}
+                              >
+                                {change >= 0 ? '+' : ''}
+                                {change.toFixed(2)}%
+                              </span>
+                            ) : null}
+                            {q?.source === 'simulated' &&
+                            h.tipo !== 'divisa' ? (
+                              <span className="holding-row__src">est.</span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="holding-row__price">
+                            Cotizando…
+                          </span>
+                        )}
                       </div>
                       <div className="holding-row__qty">
-                        <strong>
-                          {h.cantidad.toLocaleString('es-ES', {
-                            maximumFractionDigits: 8,
-                          })}
+                        <strong title="Unidades">
+                          {formatUnits(h.cantidad)}{' '}
+                          <span className="holding-row__units">ud.</span>
                         </strong>
-                        {valor !== undefined ? (
-                          <span>≈ {formatValor(valor, h.moneda)}</span>
+                        {valorDisplay !== undefined ? (
+                          <span className="holding-row__valor">
+                            {formatValor(valorDisplay, displayCurrency)}
+                          </span>
                         ) : (
-                          <span>{h.moneda}</span>
+                          <span>—</span>
                         )}
                       </div>
                       <button

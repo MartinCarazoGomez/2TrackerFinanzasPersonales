@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { categoriasPara } from '../data/categorias'
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { todayISO } from '../lib/format'
 import type {
   Categoria,
@@ -21,6 +22,7 @@ type Props = {
 
 export function AddMovimientoModal({ open, onClose, onSave }: Props) {
   const titleId = useId()
+  useBodyScrollLock(open)
   const [tipo, setTipo] = useState<MovimientoTipo>('gasto')
   const [cantidad, setCantidad] = useState('')
   const [categoria, setCategoria] = useState<Categoria>('comida')

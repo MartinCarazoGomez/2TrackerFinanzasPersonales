@@ -19,6 +19,7 @@ export const ACCENT_PRESETS = [
 ] as const
 
 const STORAGE_KEY = `${APP_STORAGE_PREFIX}-accent`
+const LEGACY_KEYS = ['finanzas-accent']
 
 type ThemeContextValue = {
   accent: string
@@ -27,10 +28,28 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
+function applyAccentToDom(accent: string) {
+  const root = document.documentElement
+  root.style.setProperty('--accent', accent)
+  root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 14%, transparent)`)
+  root.style.setProperty('--bg-accent', `color-mix(in srgb, ${accent} 18%, #f3f6f4)`)
+
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', accent)
+}
+
 function readStoredAccent(): string {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored && /^#[0-9a-fA-F]{6}$/.test(stored)) return stored
+
+    for (const key of LEGACY_KEYS) {
+      const legacy = localStorage.getItem(key)
+      if (legacy && /^#[0-9a-fA-F]{6}$/.test(legacy)) {
+        localStorage.setItem(STORAGE_KEY, legacy)
+        return legacy
+      }
+    }
   } catch {
     /* ignore */
   }
@@ -41,11 +60,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [accent, setAccentState] = useState(readStoredAccent)
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', accent)
-    document.documentElement.style.setProperty(
-      '--accent-soft',
-      `${accent}22`,
-    )
+    applyAccentToDom(accent)
   }, [accent])
 
   const setAccent = useCallback((hex: string) => {
