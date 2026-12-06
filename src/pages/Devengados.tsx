@@ -5,6 +5,8 @@ import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
+import { groupByMonthAndWeek } from '../lib/groupByPeriod'
+import type { Devengo } from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
 
@@ -23,6 +25,8 @@ export function Devengados() {
     }
     return { totalGastos: gastos, totalIngresos: ingresos, spreadCount: spread }
   }, [devengos])
+
+  const grouped = useMemo(() => groupByMonthAndWeek(devengos), [devengos])
 
   const balance = totalIngresos - totalGastos
 
@@ -100,45 +104,79 @@ export function Devengados() {
           <p>Cuando haya movimientos en Sheets, aparecerán aquí asignados.</p>
         </div>
       ) : (
-        <div className="mov-list" role="list">
-          {devengos.map((d) => {
-            const meta = getCategoriaMeta(d.tipo, d.categoria)
-            const Icon = meta.icon
-            const title = d.merchant || meta.label
-            const detail = [d.subcategory, d.categoryGroup]
-              .filter(Boolean)
-              .join(' · ')
+        <div className="period-list">
+          {grouped.map((month) => {
+            const monthTotal = month.items.reduce((sum, d) => {
+              return sum + (d.tipo === 'gasto' ? -d.cantidad : d.cantidad)
+            }, 0)
+
             return (
-              <Link
-                key={d.id}
-                to={`/movimiento/${d.parentId}`}
-                className={`mov-row mov-row--${d.tipo}`}
-                role="listitem"
-              >
-                <div className="mov-row__icon" aria-hidden="true">
-                  <Icon />
-                </div>
-                <div className="mov-row__body">
-                  <span className="mov-row__amount">
-                    {d.tipo === 'ingreso' ? '+' : '−'}
-                    {formatMoney(d.cantidad)}
+              <section key={month.key} className="period-month">
+                <header className="period-month__header">
+                  <h2>{month.label}</h2>
+                  <span
+                    className={
+                      monthTotal >= 0
+                        ? 'period-month__total is-pos'
+                        : 'period-month__total is-neg'
+                    }
+                  >
+                    {formatMoney(monthTotal)}
                   </span>
-                  <span className="mov-row__category">
-                    {title}
-                    {detail ? ` · ${detail}` : ` · ${meta.label}`}
-                    {d.fromSpread ? (
-                      <span className="devengo-badge"> prorrateado</span>
-                    ) : null}
-                  </span>
-                </div>
-                <time className="mov-row__date" dateTime={d.fecha}>
-                  {formatFecha(d.fecha)}
-                </time>
-              </Link>
+                </header>
+
+                {month.weeks.map((week) => (
+                  <div key={week.key} className="period-week">
+                    <h3 className="period-week__header">
+                      Semana {week.label}
+                    </h3>
+                    <div className="mov-list" role="list">
+                      {week.items.map((d) => (
+                        <DevengoRow key={d.id} d={d} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
             )
           })}
         </div>
       )}
     </section>
+  )
+}
+
+function DevengoRow({ d }: { d: Devengo }) {
+  const meta = getCategoriaMeta(d.tipo, d.categoria)
+  const Icon = meta.icon
+  const title = d.merchant || meta.label
+  const detail = [d.subcategory, d.categoryGroup].filter(Boolean).join(' · ')
+
+  return (
+    <Link
+      to={`/movimiento/${d.parentId}`}
+      className={`mov-row mov-row--${d.tipo}`}
+      role="listitem"
+    >
+      <div className="mov-row__icon" aria-hidden="true">
+        <Icon />
+      </div>
+      <div className="mov-row__body">
+        <span className="mov-row__amount">
+          {d.tipo === 'ingreso' ? '+' : '−'}
+          {formatMoney(d.cantidad)}
+        </span>
+        <span className="mov-row__category">
+          {title}
+          {detail ? ` · ${detail}` : ` · ${meta.label}`}
+          {d.fromSpread ? (
+            <span className="devengo-badge"> prorrateado</span>
+          ) : null}
+        </span>
+      </div>
+      <time className="mov-row__date" dateTime={d.fecha}>
+        {formatFecha(d.fecha)}
+      </time>
+    </Link>
   )
 }

@@ -1,18 +1,18 @@
-import type { Movimiento } from '../types/movimientos'
+type WithFecha = { fecha: string }
 
-export type WeekGroup = {
+export type WeekGroup<T extends WithFecha = WithFecha> = {
   key: string
   label: string
   startISO: string
   endISO: string
-  items: Movimiento[]
+  items: T[]
 }
 
-export type MonthGroup = {
+export type MonthGroup<T extends WithFecha = WithFecha> = {
   key: string // YYYY-MM
   label: string // "Diciembre 2026"
-  items: Movimiento[]
-  weeks: WeekGroup[]
+  items: T[]
+  weeks: WeekGroup<T>[]
 }
 
 function parseISO(iso: string): Date {
@@ -61,16 +61,18 @@ function weekLabel(start: Date, end: Date): string {
 }
 
 /**
- * Agrupa movimientos (ya ordenados desc) por mes y, dentro, por semana (lun–dom).
+ * Agrupa ítems con fecha ISO (ya ordenados desc) por mes y, dentro, por semana (lun–dom).
  * Meses y semanas más recientes primero.
  */
-export function groupByMonthAndWeek(movimientos: Movimiento[]): MonthGroup[] {
-  const byMonth = new Map<string, Movimiento[]>()
+export function groupByMonthAndWeek<T extends WithFecha>(
+  items: T[],
+): MonthGroup<T>[] {
+  const byMonth = new Map<string, T[]>()
 
-  for (const m of movimientos) {
-    const key = m.fecha.slice(0, 7) // YYYY-MM
+  for (const item of items) {
+    const key = item.fecha.slice(0, 7) // YYYY-MM
     const list = byMonth.get(key) ?? []
-    list.push(m)
+    list.push(item)
     byMonth.set(key, list)
   }
 
@@ -79,19 +81,19 @@ export function groupByMonthAndWeek(movimientos: Movimiento[]): MonthGroup[] {
   return monthKeys.map((monthKey) => {
     const [y, mo] = monthKey.split('-').map(Number)
     const monthDate = new Date(y, mo - 1, 1)
-    const items = byMonth.get(monthKey) ?? []
+    const monthItems = byMonth.get(monthKey) ?? []
 
-    const byWeek = new Map<string, Movimiento[]>()
-    for (const m of items) {
-      const monday = startOfWeekMonday(parseISO(m.fecha))
+    const byWeek = new Map<string, T[]>()
+    for (const item of monthItems) {
+      const monday = startOfWeekMonday(parseISO(item.fecha))
       const weekKey = toISO(monday)
       const list = byWeek.get(weekKey) ?? []
-      list.push(m)
+      list.push(item)
       byWeek.set(weekKey, list)
     }
 
     const weekKeys = [...byWeek.keys()].sort((a, b) => b.localeCompare(a))
-    const weeks: WeekGroup[] = weekKeys.map((weekKey) => {
+    const weeks: WeekGroup<T>[] = weekKeys.map((weekKey) => {
       const start = parseISO(weekKey)
       const end = endOfWeekSunday(start)
       return {
@@ -106,7 +108,7 @@ export function groupByMonthAndWeek(movimientos: Movimiento[]): MonthGroup[] {
     return {
       key: monthKey,
       label: capitalize(monthName.format(monthDate)),
-      items,
+      items: monthItems,
       weeks,
     }
   })
