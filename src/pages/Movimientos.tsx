@@ -7,7 +7,14 @@ import { formatMoney } from '../lib/format'
 import './Movimientos.css'
 
 export function Movimientos() {
-  const { movimientos, addMovimiento } = useMovimientos()
+  const {
+    movimientos,
+    addMovimiento,
+    syncStatus,
+    syncError,
+    lastSyncedAt,
+    refreshFromSheets,
+  } = useMovimientos()
   const [modalOpen, setModalOpen] = useState(false)
 
   const { totalIngresos, totalGastos } = useMemo(() => {
@@ -22,11 +29,36 @@ export function Movimientos() {
 
   const balance = totalIngresos - totalGastos
 
+  const syncLabel =
+    syncStatus === 'loading'
+      ? 'Sincronizando Sheets…'
+      : syncStatus === 'error'
+        ? `Error Sheets: ${syncError ?? 'desconocido'}`
+        : lastSyncedAt
+          ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
+          : 'Sheets'
+
   return (
     <section className="page movimientos">
       <header className="page__header">
         <p className="page__eyebrow">{APP_NAME}</p>
         <h1>Ingresos y gastos</h1>
+        <div className="movimientos__sync">
+          <span
+            className={`movimientos__sync-status is-${syncStatus}`}
+            aria-live="polite"
+          >
+            {syncLabel}
+          </span>
+          <button
+            type="button"
+            className="movimientos__sync-btn"
+            onClick={() => void refreshFromSheets()}
+            disabled={syncStatus === 'loading'}
+          >
+            Actualizar
+          </button>
+        </div>
       </header>
 
       <div className="summary">
@@ -56,7 +88,10 @@ export function Movimientos() {
             ±
           </div>
           <h2>Sin movimientos aún</h2>
-          <p>Pulsa el botón + para añadir tu primer ingreso o gasto.</p>
+          <p>
+            Se cargan desde Google Sheets al abrir la app. También puedes
+            pulsar + para un apunte local.
+          </p>
         </div>
       ) : (
         <div className="mov-list" role="list">

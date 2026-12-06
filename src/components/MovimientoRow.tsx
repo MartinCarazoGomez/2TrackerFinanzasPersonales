@@ -16,12 +16,16 @@ export function MovimientoRow({ movimiento }: Props) {
   const pendientes = personas.filter(
     (p) => p.hasPagado && !p.bizumRecibido,
   ).length
+  const title =
+    movimiento.merchant ||
+    movimiento.nota?.split(' · ')[0] ||
+    meta.label
 
   return (
     <Link
       to={`/movimiento/${movimiento.id}`}
       className={`mov-row mov-row--${movimiento.tipo}`}
-      aria-label={`${meta.label}: ${formatMoney(movimiento.cantidad)}`}
+      aria-label={`${title}: ${formatMoney(movimiento.cantidad)}`}
     >
       <div className="mov-row__icon" aria-hidden="true">
         <Icon />
@@ -33,6 +37,8 @@ export function MovimientoRow({ movimiento }: Props) {
           {formatMoney(movimiento.cantidad)}
         </span>
         <span className="mov-row__category">
+          {title}
+          {' · '}
           {meta.label}
           {pendientes > 0
             ? ` · ${pendientes} Bizum pendiente${pendientes === 1 ? '' : 's'}`

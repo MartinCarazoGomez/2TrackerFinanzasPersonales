@@ -2,21 +2,33 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { SHEETS_CONFIG } from '../config/sheetsMapping'
+import { fetchMovimientosFromSheets } from '../data/sheetsClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import type { Movimiento, PersonaGasto } from '../types/movimientos'
 
 const STORAGE_KEY = `${APP_STORAGE_PREFIX}-movimientos`
+const PERSONAS_KEY = `${APP_STORAGE_PREFIX}-personas-overlay`
+const CACHE_KEY = `${APP_STORAGE_PREFIX}-sheets-cache`
 
 type NuevoMovimiento = Omit<Movimiento, 'id' | 'creadoEn' | 'personas'> & {
   personas?: PersonaGasto[]
 }
 
+type SyncStatus = 'idle' | 'loading' | 'ok' | 'error'
+
 type MovimientosContextValue = {
   movimientos: Movimiento[]
+  syncStatus: SyncStatus
+  syncError: string | null
+  lastSyncedAt: number | null
+  refreshFromSheets: () => Promise<void>
   getMovimiento: (id: string) => Movimiento | undefined
   addMovimiento: (input: NuevoMovimiento) => void
   removeMovimiento: (id: string) => void
@@ -31,24 +43,21 @@ type MovimientosContextValue = {
 
 const MovimientosContext = createContext<MovimientosContextValue | null>(null)
 
-function loadMovimientos(): Movimiento[] {
+type PersonasOverlay = Record<string, PersonaGasto[]>
+
+function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as Movimiento[]
-    if (!Array.isArray(parsed)) return []
-    return parsed.map((m) => ({
-      ...m,
-      personas: m.personas ?? [],
-    }))
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    return JSON.parse(raw) as T
   } catch {
-    return []
+    return fallback
   }
 }
 
-function persist(movimientos: Movimiento[]) {
+function saveJson(key: string, value: unknown) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(movimientos))
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {
     /* ignore */
   }
@@ -62,20 +71,102 @@ function sortCronologico(items: Movimiento[]): Movimiento[] {
   })
 }
 
-function patchList(
-  prev: Movimiento[],
-  id: string,
-  updater: (m: Movimiento) => Movimiento,
+function applyPersonasOverlay(
+  items: Movimiento[],
+  overlay: PersonasOverlay,
 ): Movimiento[] {
-  const next = prev.map((m) => (m.id === id ? updater(m) : m))
-  persist(next)
-  return next
+  return items.map((m) => ({
+    ...m,
+    personas: overlay[m.id] ?? m.personas ?? [],
+  }))
+}
+
+function mergeSheetsAndLocal(
+  sheets: Movimiento[],
+  previous: Movimiento[],
+  overlay: PersonasOverlay,
+): Movimiento[] {
+  const localOnly = previous.filter((m) => m.source === 'local')
+  const sheetIds = new Set(sheets.map((m) => m.id))
+  const keptLocal = localOnly.filter((m) => !sheetIds.has(m.id))
+  return sortCronologico(
+    applyPersonasOverlay([...sheets, ...keptLocal], overlay),
+  )
 }
 
 export function MovimientosProvider({ children }: { children: ReactNode }) {
-  const [movimientos, setMovimientos] = useState<Movimiento[]>(() =>
-    sortCronologico(loadMovimientos()),
-  )
+  const overlayRef = useRef<PersonasOverlay>(loadJson(PERSONAS_KEY, {}))
+  const [movimientos, setMovimientos] = useState<Movimiento[]>(() => {
+    const cached = loadJson<Movimiento[]>(CACHE_KEY, [])
+    const legacy = loadJson<Movimiento[]>(STORAGE_KEY, [])
+    const base = cached.length > 0 ? cached : legacy
+    return sortCronologico(applyPersonasOverlay(base, overlayRef.current))
+  })
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
+  const syncingRef = useRef(false)
+
+  const persistOverlay = useCallback((next: PersonasOverlay) => {
+    overlayRef.current = next
+    saveJson(PERSONAS_KEY, next)
+  }, [])
+
+  const refreshFromSheets = useCallback(async () => {
+    if (syncingRef.current) return
+    syncingRef.current = true
+    setSyncStatus('loading')
+    setSyncError(null)
+    try {
+      const sheets = await fetchMovimientosFromSheets()
+      setMovimientos((prev) => {
+        const next = mergeSheetsAndLocal(sheets, prev, overlayRef.current)
+        saveJson(CACHE_KEY, next.filter((m) => m.source !== 'local'))
+        return next
+      })
+      setLastSyncedAt(Date.now())
+      setSyncStatus('ok')
+    } catch (e) {
+      setSyncStatus('error')
+      setSyncError(e instanceof Error ? e.message : 'Error al sincronizar')
+    } finally {
+      syncingRef.current = false
+    }
+  }, [])
+
+  // Abrir app / volver a primer plano (iPhone) / intervalo
+  useEffect(() => {
+    if (!SHEETS_CONFIG.refreshOnOpen) return
+
+    const run = () => {
+      void refreshFromSheets()
+    }
+
+    run()
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') run()
+    }
+    const onPageShow = () => run()
+    const onOnline = () => run()
+
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('focus', onVisible)
+    window.addEventListener('online', onOnline)
+
+    const intervalMs = SHEETS_CONFIG.refreshIntervalMs
+    const timer =
+      intervalMs > 0 ? window.setInterval(run, intervalMs) : undefined
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('focus', onVisible)
+      window.removeEventListener('online', onOnline)
+      if (timer) window.clearInterval(timer)
+    }
+  }, [refreshFromSheets])
 
   const getMovimiento = useCallback(
     (id: string) => movimientos.find((m) => m.id === id),
@@ -85,54 +176,65 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
   const addMovimiento = useCallback((input: NuevoMovimiento) => {
     const nuevo: Movimiento = {
       ...input,
+      source: 'local',
       personas: input.tipo === 'gasto' ? (input.personas ?? []) : undefined,
       id: crypto.randomUUID(),
       creadoEn: new Date().toISOString(),
     }
-    setMovimientos((prev) => {
-      const next = sortCronologico([nuevo, ...prev])
-      persist(next)
-      return next
-    })
+    setMovimientos((prev) => sortCronologico([nuevo, ...prev]))
   }, [])
 
-  const removeMovimiento = useCallback((id: string) => {
-    setMovimientos((prev) => {
-      const next = prev.filter((m) => m.id !== id)
-      persist(next)
-      return next
-    })
-  }, [])
+  const removeMovimiento = useCallback(
+    (id: string) => {
+      setMovimientos((prev) => prev.filter((m) => m.id !== id))
+      const next = { ...overlayRef.current }
+      delete next[id]
+      persistOverlay(next)
+    },
+    [persistOverlay],
+  )
 
-  const addPersona = useCallback((movimientoId: string, nombre: string) => {
-    const trimmed = nombre.trim()
-    if (!trimmed) return
-    setMovimientos((prev) =>
-      patchList(prev, movimientoId, (m) => ({
-        ...m,
-        personas: [
-          ...(m.personas ?? []),
-          {
-            id: crypto.randomUUID(),
-            nombre: trimmed,
-            hasPagado: false,
-            bizumRecibido: false,
-          },
-        ],
-      })),
-    )
-  }, [])
+  const addPersona = useCallback(
+    (movimientoId: string, nombre: string) => {
+      const trimmed = nombre.trim()
+      if (!trimmed) return
+      const persona: PersonaGasto = {
+        id: crypto.randomUUID(),
+        nombre: trimmed,
+        hasPagado: false,
+        bizumRecibido: false,
+      }
+      setMovimientos((prev) =>
+        prev.map((m) =>
+          m.id === movimientoId
+            ? { ...m, personas: [...(m.personas ?? []), persona] }
+            : m,
+        ),
+      )
+      const list = [...(overlayRef.current[movimientoId] ?? []), persona]
+      persistOverlay({ ...overlayRef.current, [movimientoId]: list })
+    },
+    [persistOverlay],
+  )
 
   const removePersona = useCallback(
     (movimientoId: string, personaId: string) => {
       setMovimientos((prev) =>
-        patchList(prev, movimientoId, (m) => ({
-          ...m,
-          personas: (m.personas ?? []).filter((p) => p.id !== personaId),
-        })),
+        prev.map((m) =>
+          m.id === movimientoId
+            ? {
+                ...m,
+                personas: (m.personas ?? []).filter((p) => p.id !== personaId),
+              }
+            : m,
+        ),
       )
+      const list = (overlayRef.current[movimientoId] ?? []).filter(
+        (p) => p.id !== personaId,
+      )
+      persistOverlay({ ...overlayRef.current, [movimientoId]: list })
     },
-    [],
+    [persistOverlay],
   )
 
   const updatePersona = useCallback(
@@ -143,27 +245,40 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
         Pick<PersonaGasto, 'hasPagado' | 'bizumRecibido' | 'nombre'>
       >,
     ) => {
+      const mapPersona = (p: PersonaGasto): PersonaGasto => {
+        if (p.id !== personaId) return p
+        const next = { ...p, ...patch }
+        if (patch.hasPagado === false) next.bizumRecibido = false
+        return next
+      }
+
       setMovimientos((prev) =>
-        patchList(prev, movimientoId, (m) => ({
-          ...m,
-          personas: (m.personas ?? []).map((p) => {
-            if (p.id !== personaId) return p
-            const next = { ...p, ...patch }
-            // Si dejas de marcar "has pagado", el Bizum deja de aplicar
-            if (patch.hasPagado === false) {
-              next.bizumRecibido = false
-            }
-            return next
-          }),
-        })),
+        prev.map((m) =>
+          m.id === movimientoId
+            ? { ...m, personas: (m.personas ?? []).map(mapPersona) }
+            : m,
+        ),
       )
+      const list = (overlayRef.current[movimientoId] ?? []).map(mapPersona)
+      // Si aún no había overlay, toma personas actuales del movimiento
+      const base =
+        list.length > 0
+          ? list
+          : (
+              movimientos.find((m) => m.id === movimientoId)?.personas ?? []
+            ).map(mapPersona)
+      persistOverlay({ ...overlayRef.current, [movimientoId]: base })
     },
-    [],
+    [movimientos, persistOverlay],
   )
 
   const value = useMemo(
     () => ({
       movimientos,
+      syncStatus,
+      syncError,
+      lastSyncedAt,
+      refreshFromSheets,
       getMovimiento,
       addMovimiento,
       removeMovimiento,
@@ -173,6 +288,10 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     }),
     [
       movimientos,
+      syncStatus,
+      syncError,
+      lastSyncedAt,
+      refreshFromSheets,
       getMovimiento,
       addMovimiento,
       removeMovimiento,

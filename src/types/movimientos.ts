@@ -32,4 +32,10 @@ export type Movimiento = {
   nota?: string
   creadoEn: string // ISO datetime for stable chronological order
   personas?: PersonaGasto[]
+  /** Origen del dato */
+  source?: 'sheets' | 'local'
+  merchant?: string
+  paymentMethod?: string
+  /** Fixed / Variable u otro valor de la columna Type */
+  expenseKind?: string
 }

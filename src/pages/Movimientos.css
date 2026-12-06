@@ -1,3 +1,45 @@
+.movimientos__sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.movimientos__sync-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.movimientos__sync-status.is-loading {
+  color: var(--accent);
+}
+
+.movimientos__sync-status.is-ok {
+  color: #15803d;
+}
+
+.movimientos__sync-status.is-error {
+  color: #be123c;
+}
+
+.movimientos__sync-btn {
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.movimientos__sync-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
