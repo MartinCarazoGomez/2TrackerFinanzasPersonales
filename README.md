@@ -1,23 +1,6 @@
 # Tracker Finanzas Personales
 
-Tracker Finanzas Personales: ingresos/gastos, portfolio, estadísticas y ajustes.
-
-Pensada primero para **GitHub Pages** y, más adelante, empaquetable como app nativa con **Capacitor** (Android e iOS).
-
-## Stack
-
-- Vite + React + TypeScript
-- React Router (`HashRouter` para Pages sin servidor)
-- Tema de acento configurable (localStorage)
-
-## Pantallas
-
-| Ruta | Contenido |
-|------|-----------|
-| `/` | Ingresos y gastos |
-| `/portfolio` | Inversiones y cash |
-| `/estadisticas` | Estadísticas |
-| `/ajustes` | Color de la app |
+Gastos e ingresos (caja), devengados (prorrateo), portfolio y ajustes. Datos desde Google Sheets.
 
 ## Desarrollo
 
@@ -26,26 +9,14 @@ npm install
 npm run dev
 ```
 
-## Build y GitHub Pages
+## Publicar (una sola rama: `master`)
 
-```bash
-npm run build
-```
+El sitio se publica con **GitHub Actions** al hacer push a `master`.
 
-La carpeta `dist/` se puede publicar en GitHub Pages. Con `HashRouter` y `base: './'` no hace falta configuración especial de rutas en el servidor.
+1. Repo → **Settings → Pages**
+2. **Source**: **GitHub Actions** (no elijas ninguna rama)
+3. Push a `master` (o Actions → *Deploy to GitHub Pages* → Run workflow)
 
-Opción rápida con la rama `gh-pages`:
+URL: `https://martincarazogomez.github.io/2TrackerFinanzasPersonales/`
 
-```bash
-npm run deploy
-```
-
-## Móvil (siguiente fase)
-
-Cuando quieras pasar a Android/iOS:
-
-1. `npm i @capacitor/core @capacitor/cli`
-2. `npx cap init`
-3. `npm i @capacitor/android @capacitor/ios`
-4. `npx cap add android` / `npx cap add ios`
-5. `npm run build` + `npx cap sync`
+Columnas de Sheets: edita `src/config/sheetsMapping.ts`.

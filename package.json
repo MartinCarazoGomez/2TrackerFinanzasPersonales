@@ -8,8 +8,7 @@
     "catalog": "node scripts/build-catalog.mjs",
     "build": "npm run catalog && tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "deploy": "npm run build && npx gh-pages -d dist --dotfiles --nojekyll"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.3.1",
