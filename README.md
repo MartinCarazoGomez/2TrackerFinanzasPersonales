@@ -9,14 +9,20 @@ npm install
 npm run dev
 ```
 
-## Publicar (una sola rama: `master`)
+## Publicar en GitHub Pages (una sola rama: `master`)
 
-El sitio se publica con **GitHub Actions** al hacer push a `master`.
+El sitio publicado vive en la carpeta **`docs/`** (HTML/JS generados). Actions la actualiza en cada push.
 
-1. Repo → **Settings → Pages**
-2. **Source**: **GitHub Actions** (no elijas ninguna rama)
-3. Push a `master` (o Actions → *Deploy to GitHub Pages* → Run workflow)
+### Configuración (hazlo una vez)
 
-URL: `https://martincarazogomez.github.io/2TrackerFinanzasPersonales/`
+1. Abre [Settings → Pages](https://github.com/MartinCarazoGomez/2TrackerFinanzasPersonales/settings/pages)
+2. **Source**: Deploy from a branch
+3. **Branch**: `master`
+4. **Folder**: **`/docs`**  ← importante (no `/` root)
+5. Save
 
-Columnas de Sheets: edita `src/config/sheetsMapping.ts`.
+URL: https://martincarazogomez.github.io/2TrackerFinanzasPersonales/
+
+Si ves pantalla en blanco, casi seguro Pages está en `/` (root) y sirve el código fuente. Cámbialo a `/docs`.
+
+Columnas de Sheets: `src/config/sheetsMapping.ts`.

@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// base './' funciona en GitHub Pages y más adelante con Capacitor (Android/iOS)
+// Rutas relativas: OK en GitHub Pages (…/repo/) y luego con Capacitor
 export default defineConfig({
   plugins: [react()],
   base: './',
