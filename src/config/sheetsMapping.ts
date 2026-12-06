@@ -13,6 +13,10 @@
 export const SHEETS_CONFIG = {
   spreadsheetId: '1mQevyH4e1uiV5KNk5qzGFZTZ9T5DOcKrdNsEmiP0XmI',
 
+  /** Enlace directo a la hoja (botón “Abrir Sheets” en la app). */
+  spreadsheetUrl:
+    'https://docs.google.com/spreadsheets/d/1mQevyH4e1uiV5KNk5qzGFZTZ9T5DOcKrdNsEmiP0XmI/edit',
+
   refreshOnOpen: true,
   /** 0 = solo al abrir / volver a primer plano (iPhone). */
   refreshIntervalMs: 60_000,

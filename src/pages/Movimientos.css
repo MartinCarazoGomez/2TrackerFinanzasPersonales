@@ -24,6 +24,13 @@
   color: #be123c;
 }
 
+.movimientos__sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
 .movimientos__sync-btn {
   border: 1px solid var(--border);
   border-radius: 0.65rem;
@@ -33,6 +40,9 @@
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .movimientos__sync-btn:disabled {

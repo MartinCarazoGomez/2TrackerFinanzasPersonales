@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AddMovimientoModal } from '../components/AddMovimientoModal'
 import { MovimientoRow } from '../components/MovimientoRow'
+import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { APP_NAME } from '../lib/appName'
 import { formatMoney } from '../lib/format'
@@ -53,14 +54,24 @@ export function Movimientos() {
           >
             {syncLabel}
           </span>
-          <button
-            type="button"
-            className="movimientos__sync-btn"
-            onClick={() => void refreshFromSheets()}
-            disabled={syncStatus === 'loading'}
-          >
-            Actualizar
-          </button>
+          <div className="movimientos__sync-actions">
+            <a
+              className="movimientos__sync-btn"
+              href={SHEETS_CONFIG.spreadsheetUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Abrir Sheets
+            </a>
+            <button
+              type="button"
+              className="movimientos__sync-btn"
+              onClick={() => void refreshFromSheets()}
+              disabled={syncStatus === 'loading'}
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
       </header>
 

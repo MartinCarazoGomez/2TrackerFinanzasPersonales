@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
@@ -46,14 +47,24 @@ export function Devengados() {
             {syncLabel}
             {spreadCount > 0 ? ` · ${spreadCount} líneas prorrateadas` : ''}
           </span>
-          <button
-            type="button"
-            className="movimientos__sync-btn"
-            onClick={() => void refreshFromSheets()}
-            disabled={syncStatus === 'loading'}
-          >
-            Actualizar
-          </button>
+          <div className="movimientos__sync-actions">
+            <a
+              className="movimientos__sync-btn"
+              href={SHEETS_CONFIG.spreadsheetUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Abrir Sheets
+            </a>
+            <button
+              type="button"
+              className="movimientos__sync-btn"
+              onClick={() => void refreshFromSheets()}
+              disabled={syncStatus === 'loading'}
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
       </header>
 
