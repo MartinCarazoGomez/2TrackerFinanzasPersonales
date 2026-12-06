@@ -41,6 +41,29 @@ function enumerateEligibleDays(
   return out
 }
 
+function toDevengo(
+  m: Movimiento,
+  id: string,
+  fecha: string,
+  cantidad: number,
+  fromSpread: boolean,
+): Devengo {
+  return {
+    id,
+    parentId: m.id,
+    tipo: m.tipo,
+    cantidad,
+    categoria: m.categoria,
+    fecha,
+    merchant: m.merchant,
+    currency: m.currency,
+    categoryGroup: m.categoryGroup,
+    subcategory: m.subcategory,
+    nota: m.nota,
+    fromSpread,
+  }
+}
+
 /**
  * Convierte movimientos de caja en líneas devengadas.
  * - Sin prorrateo: 1 línea el día de pago.
@@ -51,53 +74,20 @@ export function buildDevengos(movimientos: Movimiento[]): Devengo[] {
 
   for (const m of movimientos) {
     if (!m.spreadOverTime || !m.startDate || !m.endDate) {
-      result.push({
-        id: `${m.id}::cash`,
-        parentId: m.id,
-        tipo: m.tipo,
-        cantidad: m.cantidad,
-        categoria: m.categoria,
-        fecha: m.fecha,
-        merchant: m.merchant,
-        currency: m.currency,
-        nota: m.nota,
-        fromSpread: false,
-      })
+      result.push(toDevengo(m, `${m.id}::cash`, m.fecha, m.cantidad, false))
       continue
     }
 
     const rule: DaysRule = m.daysRule ?? 'all_days'
     const days = enumerateEligibleDays(m.startDate, m.endDate, rule)
     if (days.length === 0) {
-      result.push({
-        id: `${m.id}::fallback`,
-        parentId: m.id,
-        tipo: m.tipo,
-        cantidad: m.cantidad,
-        categoria: m.categoria,
-        fecha: m.fecha,
-        merchant: m.merchant,
-        currency: m.currency,
-        nota: m.nota,
-        fromSpread: true,
-      })
+      result.push(toDevengo(m, `${m.id}::fallback`, m.fecha, m.cantidad, true))
       continue
     }
 
     const each = m.cantidad / days.length
     days.forEach((fecha, i) => {
-      result.push({
-        id: `${m.id}::d${i}`,
-        parentId: m.id,
-        tipo: m.tipo,
-        cantidad: each,
-        categoria: m.categoria,
-        fecha,
-        merchant: m.merchant,
-        currency: m.currency,
-        nota: m.nota,
-        fromSpread: true,
-      })
+      result.push(toDevengo(m, `${m.id}::d${i}`, fecha, each, true))
     })
   }
 

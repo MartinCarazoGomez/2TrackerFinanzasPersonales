@@ -3,6 +3,11 @@
  * ║  GOOGLE SHEETS → APP  ·  reglas de enlace (edita esto)         ║
  * ║  Cuando renombres columnas o pestañas, cambia solo este archivo.║
  * ╚══════════════════════════════════════════════════════════════════╝
+ *
+ * Hoja actual (gid 0) cabeceras:
+ * Date Paid | Amount (EUR) | Original Amount | Currency | Merchant |
+ * Category | Subcategory | Payment Method | Spread Over Time? |
+ * Start Date | End Date | Days Rule
  */
 
 export const SHEETS_CONFIG = {
@@ -22,10 +27,15 @@ export const SHEETS_CONFIG = {
      */
     columns: {
       datePaid: 'Date Paid',
-      amount: 'Amount',
+      /** Importe ya convertido a euros (con símbolo € en la celda). */
+      amount: 'Amount (EUR)',
+      originalAmount: 'Original Amount',
       currency: 'Currency',
       merchant: 'Merchant',
+      /** Grupo: Personal, Work, My Girlfriend, Friend Group… */
       category: 'Category',
+      /** Detalle: Housing, Groceries, Transport, Lunch… */
+      subcategory: 'Subcategory',
       paymentMethod: 'Payment Method',
       spreadOverTime: 'Spread Over Time?',
       startDate: 'Start Date',
@@ -33,10 +43,8 @@ export const SHEETS_CONFIG = {
       daysRule: 'Days Rule',
     },
 
-    /** Valores de "Spread Over Time?" que activan prorrateo → Devengados. */
     spreadYesValues: ['Yes', 'Sí', 'Si', 'Y', 'TRUE', 'True', '1'],
 
-    /** Valores de "Days Rule". */
     daysRules: {
       allDays: ['All Days', 'Todos los días', 'All', 'Every Day'],
       weekdaysOnly: ['Weekdays Only', 'Weekdays', 'Laborables', 'L-V'],
@@ -44,24 +52,45 @@ export const SHEETS_CONFIG = {
 
     defaultTipo: 'gasto' as 'gasto' | 'ingreso',
 
+    /**
+     * Mapa para ICONOS / categoría interna de la app.
+     * Prioridad: Subcategory → Category → fallback.
+     */
     categoryMap: {
+      // Subcategories
       Housing: 'vivienda',
-      Groceries: 'comida',
-      Dining: 'comida',
-      Transport: 'transporte',
       Utilities: 'vivienda',
-      Health: 'salud',
+      Groceries: 'comida',
+      Dinner: 'comida',
+      Lunch: 'comida',
+      Breakfast: 'comida',
+      Coffee: 'bebida',
+      Beers: 'bebida',
+      Pizzas: 'comida',
+      Takeaway: 'comida',
+      Transport: 'transporte',
       Entertainment: 'ocio',
+      Health: 'salud',
       Shopping: 'otros',
       Travel: 'otros',
       Other: 'otros',
-      Vivienda: 'vivienda',
+      // Spanish / sheet lists
       Comida: 'comida',
-      Bebida: 'bebida',
+      Cena: 'comida',
+      Café: 'bebida',
+      Desayuno: 'comida',
+      Birras: 'bebida',
+      Super: 'comida',
+      Alquiler: 'vivienda',
+      'Facturas de la casa': 'vivienda',
+      Cine: 'ocio',
       Transporte: 'transporte',
-      Salud: 'salud',
-      Ocio: 'ocio',
-      Otros: 'otros',
+      // Groups (si no hay subcategory)
+      Personal: 'otros',
+      Work: 'transporte',
+      'My Girlfriend': 'comida',
+      'My Friend Group A': 'ocio',
+      'My Friend Group B': 'ocio',
     } as Record<string, string>,
 
     fallbackCategory: 'otros',

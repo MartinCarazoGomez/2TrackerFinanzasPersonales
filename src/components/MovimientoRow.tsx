@@ -16,10 +16,10 @@ export function MovimientoRow({ movimiento }: Props) {
   const pendientes = personas.filter(
     (p) => p.hasPagado && !p.bizumRecibido,
   ).length
-  const title =
-    movimiento.merchant ||
-    movimiento.nota?.split(' · ')[0] ||
-    meta.label
+  const title = movimiento.merchant || meta.label
+  const detail = [movimiento.subcategory, movimiento.categoryGroup]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <Link
@@ -38,8 +38,7 @@ export function MovimientoRow({ movimiento }: Props) {
         </span>
         <span className="mov-row__category">
           {title}
-          {' · '}
-          {meta.label}
+          {detail ? ` · ${detail}` : ` · ${meta.label}`}
           {pendientes > 0
             ? ` · ${pendientes} Bizum pendiente${pendientes === 1 ? '' : 's'}`
             : ''}

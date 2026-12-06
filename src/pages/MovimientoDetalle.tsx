@@ -65,10 +65,19 @@ export function MovimientoDetalle() {
               {formatFecha(movimiento.fecha)}
             </time>
             {movimiento.merchant ? ` · ${movimiento.merchant}` : null}
+            {movimiento.subcategory ? ` · ${movimiento.subcategory}` : null}
+            {movimiento.categoryGroup
+              ? ` · ${movimiento.categoryGroup}`
+              : null}
             {movimiento.paymentMethod
               ? ` · ${movimiento.paymentMethod}`
               : null}
             {movimiento.currency ? ` · ${movimiento.currency}` : null}
+            {movimiento.originalAmount != null &&
+            movimiento.currency &&
+            movimiento.currency !== 'EUR'
+              ? ` (${movimiento.originalAmount.toLocaleString('es-ES')} ${movimiento.currency})`
+              : null}
           </p>
           {movimiento.spreadOverTime &&
           movimiento.startDate &&

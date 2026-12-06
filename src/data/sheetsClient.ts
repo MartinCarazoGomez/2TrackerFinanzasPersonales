@@ -32,18 +32,27 @@ function mapDaysRule(raw: string): DaysRule {
   const { weekdaysOnly, allDays } = SHEETS_CONFIG.movimientos.daysRules
   if (weekdaysOnly.some((v) => norm(v) === t)) return 'weekdays_only'
   if (allDays.some((v) => norm(v) === t)) return 'all_days'
-  // Por defecto, si hay prorrateo sin regla clara → laborables (como en tu hoja)
   return 'weekdays_only'
 }
 
-function mapCategoria(raw: string): Categoria {
+function lookupCategory(raw: string): Categoria | null {
+  if (!raw.trim()) return null
   const cfg = SHEETS_CONFIG.movimientos
   const direct = cfg.categoryMap[raw as keyof typeof cfg.categoryMap]
   if (direct) return direct as Categoria
   const hit = Object.entries(cfg.categoryMap).find(
     ([k]) => norm(k) === norm(raw),
   )
-  return (hit?.[1] ?? cfg.fallbackCategory) as Categoria
+  return hit ? (hit[1] as Categoria) : null
+}
+
+/** Icono interno: primero Subcategory, luego Category. */
+function mapCategoria(subcategory: string, categoryGroup: string): Categoria {
+  return (
+    lookupCategory(subcategory) ??
+    lookupCategory(categoryGroup) ??
+    (SHEETS_CONFIG.movimientos.fallbackCategory as Categoria)
+  )
 }
 
 function stableId(parts: string[]): string {
@@ -72,22 +81,27 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     if (!datePaid || !Number.isFinite(amount) || amount === 0) return
 
     const merchant = row[col.merchant] ?? ''
-    const categoryRaw = row[col.category] ?? ''
+    const categoryGroup = row[col.category] ?? ''
+    const subcategory = row[col.subcategory] ?? ''
     const paymentMethod = row[col.paymentMethod] ?? ''
     const currency = (row[col.currency] ?? 'EUR').toUpperCase() || 'EUR'
+    const originalRaw = row[col.originalAmount] ?? ''
+    const originalAmount = parseAmount(originalRaw)
     const spread = isYes(row[col.spreadOverTime] ?? '')
     const startDate = (row[col.startDate] ?? '').slice(0, 10) || undefined
     const endDate = (row[col.endDate] ?? '').slice(0, 10) || undefined
     const daysRuleRaw = row[col.daysRule] ?? ''
 
     const tipo: MovimientoTipo = cfg.defaultTipo
-    const categoria = mapCategoria(categoryRaw)
-    const nota = merchant || undefined
+    const categoria = mapCategoria(subcategory, categoryGroup)
+    const labelBits = [merchant, subcategory || categoryGroup].filter(Boolean)
+    const nota = labelBits.join(' · ') || undefined
 
     const id = stableId([
       datePaid,
       merchant,
       amountRaw,
+      subcategory,
       startDate ?? '',
       endDate ?? '',
       String(index),
@@ -105,6 +119,11 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       merchant: merchant || undefined,
       paymentMethod: paymentMethod || undefined,
       currency,
+      originalAmount: Number.isFinite(originalAmount)
+        ? Math.abs(originalAmount)
+        : undefined,
+      categoryGroup: categoryGroup || undefined,
+      subcategory: subcategory || undefined,
       spreadOverTime: spread,
       startDate: spread ? startDate : undefined,
       endDate: spread ? endDate : undefined,

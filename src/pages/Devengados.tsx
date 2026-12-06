@@ -94,6 +94,9 @@ export function Devengados() {
             const meta = getCategoriaMeta(d.tipo, d.categoria)
             const Icon = meta.icon
             const title = d.merchant || meta.label
+            const detail = [d.subcategory, d.categoryGroup]
+              .filter(Boolean)
+              .join(' · ')
             return (
               <Link
                 key={d.id}
@@ -110,7 +113,8 @@ export function Devengados() {
                     {formatMoney(d.cantidad)}
                   </span>
                   <span className="mov-row__category">
-                    {title} · {meta.label}
+                    {title}
+                    {detail ? ` · ${detail}` : ` · ${meta.label}`}
                     {d.fromSpread ? (
                       <span className="devengo-badge"> prorrateado</span>
                     ) : null}

@@ -26,6 +26,7 @@ export type PersonaGasto = {
 export type Movimiento = {
   id: string
   tipo: MovimientoTipo
+  /** Importe en EUR (columna Amount (EUR)). */
   cantidad: number
   categoria: Categoria
   /** Fecha de pago (cash). */
@@ -37,7 +38,12 @@ export type Movimiento = {
   merchant?: string
   paymentMethod?: string
   currency?: string
-  /** Si se prorratea en el tiempo. */
+  /** Importe original en la divisa de pago. */
+  originalAmount?: number
+  /** Grupo de la hoja: Personal, Work, My Girlfriend… */
+  categoryGroup?: string
+  /** Subcategoría de la hoja: Housing, Groceries… */
+  subcategory?: string
   spreadOverTime?: boolean
   startDate?: string
   endDate?: string
@@ -45,21 +51,17 @@ export type Movimiento = {
   expenseKind?: string
 }
 
-/**
- * Línea de gasto/ingreso DEVENGADO (asignado a un día concreto).
- * Los prorrateos generan una entrada por día elegible.
- */
 export type Devengo = {
   id: string
   parentId: string
   tipo: MovimientoTipo
   cantidad: number
   categoria: Categoria
-  /** Día al que se asigna el importe. */
   fecha: string
   merchant?: string
   currency?: string
+  categoryGroup?: string
+  subcategory?: string
   nota?: string
-  /** true si viene de un prorrateo multi-día. */
   fromSpread: boolean
 }
