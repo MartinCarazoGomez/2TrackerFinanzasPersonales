@@ -4,7 +4,7 @@ import { MovimientosProvider } from './context/MovimientosContext'
 import { PortfolioProvider } from './context/PortfolioContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { Ajustes } from './pages/Ajustes'
-import { Estadisticas } from './pages/Estadisticas'
+import { Devengados } from './pages/Devengados'
 import { MovimientoDetalle } from './pages/MovimientoDetalle'
 import { Movimientos } from './pages/Movimientos'
 import { Portfolio } from './pages/Portfolio'
@@ -21,9 +21,9 @@ export default function App() {
               <main className="app-main">
                 <Routes>
                   <Route path="/" element={<Movimientos />} />
+                  <Route path="/devengados" element={<Devengados />} />
                   <Route path="/movimiento/:id" element={<MovimientoDetalle />} />
                   <Route path="/portfolio" element={<Portfolio />} />
-                  <Route path="/estadisticas" element={<Estadisticas />} />
                   <Route path="/ajustes" element={<Ajustes />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

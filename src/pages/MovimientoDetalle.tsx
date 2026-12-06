@@ -60,11 +60,27 @@ export function MovimientoDetalle() {
             {formatMoney(movimiento.cantidad)}
           </h1>
           <p className="detalle__meta">
+            Pagado{' '}
             <time dateTime={movimiento.fecha}>
               {formatFecha(movimiento.fecha)}
             </time>
-            {movimiento.nota ? ` · ${movimiento.nota}` : null}
+            {movimiento.merchant ? ` · ${movimiento.merchant}` : null}
+            {movimiento.paymentMethod
+              ? ` · ${movimiento.paymentMethod}`
+              : null}
+            {movimiento.currency ? ` · ${movimiento.currency}` : null}
           </p>
+          {movimiento.spreadOverTime &&
+          movimiento.startDate &&
+          movimiento.endDate ? (
+            <p className="detalle__meta">
+              Prorrateo: {formatFecha(movimiento.startDate)} →{' '}
+              {formatFecha(movimiento.endDate)}
+              {movimiento.daysRule === 'weekdays_only'
+                ? ' · laborables'
+                : ' · todos los días'}
+            </p>
+          ) : null}
         </div>
       </header>
 

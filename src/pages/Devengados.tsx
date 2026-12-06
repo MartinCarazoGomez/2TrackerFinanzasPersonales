@@ -1,0 +1,129 @@
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { useMovimientos } from '../context/MovimientosContext'
+import { getCategoriaMeta } from '../data/categorias'
+import { APP_NAME } from '../lib/appName'
+import { formatFecha, formatMoney } from '../lib/format'
+import './Movimientos.css'
+import './Devengados.css'
+
+export function Devengados() {
+  const { devengos, syncStatus, lastSyncedAt, refreshFromSheets } =
+    useMovimientos()
+
+  const { totalGastos, totalIngresos, spreadCount } = useMemo(() => {
+    let gastos = 0
+    let ingresos = 0
+    let spread = 0
+    for (const d of devengos) {
+      if (d.tipo === 'ingreso') ingresos += d.cantidad
+      else gastos += d.cantidad
+      if (d.fromSpread) spread += 1
+    }
+    return { totalGastos: gastos, totalIngresos: ingresos, spreadCount: spread }
+  }, [devengos])
+
+  const balance = totalIngresos - totalGastos
+
+  const syncLabel =
+    syncStatus === 'loading'
+      ? 'Sincronizando…'
+      : lastSyncedAt
+        ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
+        : 'Sheets'
+
+  return (
+    <section className="page">
+      <header className="page__header">
+        <p className="page__eyebrow">{APP_NAME}</p>
+        <h1>Devengados</h1>
+        <p className="page__lead">
+          Gasto asignado por día. Lo prorrateado (p. ej. gasolina entre fechas)
+          se reparte según la regla de días de la hoja.
+        </p>
+        <div className="movimientos__sync">
+          <span className={`movimientos__sync-status is-${syncStatus}`}>
+            {syncLabel}
+            {spreadCount > 0 ? ` · ${spreadCount} líneas prorrateadas` : ''}
+          </span>
+          <button
+            type="button"
+            className="movimientos__sync-btn"
+            onClick={() => void refreshFromSheets()}
+            disabled={syncStatus === 'loading'}
+          >
+            Actualizar
+          </button>
+        </div>
+      </header>
+
+      <div className="summary">
+        <div className="summary__card summary__card--ingreso">
+          <span className="summary__label">Ingresos asig.</span>
+          <strong className="summary__value">
+            {formatMoney(totalIngresos)}
+          </strong>
+        </div>
+        <div className="summary__card summary__card--gasto">
+          <span className="summary__label">Gastos asig.</span>
+          <strong className="summary__value">{formatMoney(totalGastos)}</strong>
+        </div>
+        <div className="summary__balance">
+          <span>Balance devengado</span>
+          <strong
+            className={
+              balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
+            }
+          >
+            {formatMoney(balance)}
+          </strong>
+        </div>
+      </div>
+
+      {devengos.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon" aria-hidden="true">
+            ▢
+          </div>
+          <h2>Sin devengos aún</h2>
+          <p>Cuando haya movimientos en Sheets, aparecerán aquí asignados.</p>
+        </div>
+      ) : (
+        <div className="mov-list" role="list">
+          {devengos.map((d) => {
+            const meta = getCategoriaMeta(d.tipo, d.categoria)
+            const Icon = meta.icon
+            const title = d.merchant || meta.label
+            return (
+              <Link
+                key={d.id}
+                to={`/movimiento/${d.parentId}`}
+                className={`mov-row mov-row--${d.tipo}`}
+                role="listitem"
+              >
+                <div className="mov-row__icon" aria-hidden="true">
+                  <Icon />
+                </div>
+                <div className="mov-row__body">
+                  <span className="mov-row__amount">
+                    {d.tipo === 'ingreso' ? '+' : '−'}
+                    {formatMoney(d.cantidad)}
+                  </span>
+                  <span className="mov-row__category">
+                    {title} · {meta.label}
+                    {d.fromSpread ? (
+                      <span className="devengo-badge"> prorrateado</span>
+                    ) : null}
+                  </span>
+                </div>
+                <time className="mov-row__date" dateTime={d.fecha}>
+                  {formatFecha(d.fecha)}
+                </time>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}

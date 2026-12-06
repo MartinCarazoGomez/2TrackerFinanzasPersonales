@@ -1,18 +1,20 @@
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { parseAmount, parseCsv, rowsToObjects } from '../lib/csv'
-import type { Categoria, Movimiento, MovimientoTipo } from '../types/movimientos'
+import type {
+  Categoria,
+  DaysRule,
+  Movimiento,
+  MovimientoTipo,
+} from '../types/movimientos'
 
 function csvUrl(gid: number): string {
   const id = SHEETS_CONFIG.spreadsheetId
-  // gviz permite CORS desde el navegador (iPhone / GitHub Pages)
   return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1&t=${Date.now()}`
 }
 
 async function fetchSheetCsv(gid: number): Promise<string> {
   const res = await fetch(csvUrl(gid), { cache: 'no-store' })
-  if (!res.ok) {
-    throw new Error(`Sheets HTTP ${res.status}`)
-  }
+  if (!res.ok) throw new Error(`Sheets HTTP ${res.status}`)
   return res.text()
 }
 
@@ -20,19 +22,24 @@ function norm(s: string): string {
   return s.trim().toLowerCase()
 }
 
-function mapTipo(typeRaw: string): MovimientoTipo {
-  const cfg = SHEETS_CONFIG.movimientos
-  const t = norm(typeRaw)
-  if (cfg.ingresoTypeValues.some((v) => norm(v) === t)) return 'ingreso'
-  if (cfg.gastoTypeValues.some((v) => norm(v) === t)) return 'gasto'
-  return cfg.defaultTipo
+function isYes(raw: string): boolean {
+  const t = norm(raw)
+  return SHEETS_CONFIG.movimientos.spreadYesValues.some((v) => norm(v) === t)
+}
+
+function mapDaysRule(raw: string): DaysRule {
+  const t = norm(raw)
+  const { weekdaysOnly, allDays } = SHEETS_CONFIG.movimientos.daysRules
+  if (weekdaysOnly.some((v) => norm(v) === t)) return 'weekdays_only'
+  if (allDays.some((v) => norm(v) === t)) return 'all_days'
+  // Por defecto, si hay prorrateo sin regla clara → laborables (como en tu hoja)
+  return 'weekdays_only'
 }
 
 function mapCategoria(raw: string): Categoria {
   const cfg = SHEETS_CONFIG.movimientos
   const direct = cfg.categoryMap[raw as keyof typeof cfg.categoryMap]
   if (direct) return direct as Categoria
-  // match case-insensitive
   const hit = Object.entries(cfg.categoryMap).find(
     ([k]) => norm(k) === norm(raw),
   )
@@ -41,7 +48,6 @@ function mapCategoria(raw: string): Categoria {
 
 function stableId(parts: string[]): string {
   const base = parts.join('|')
-  // hash corto estable (no crypto, suficiente para filas)
   let h = 0
   for (let i = 0; i < base.length; i++) {
     h = (Math.imul(31, h) + base.charCodeAt(i)) | 0
@@ -49,12 +55,7 @@ function stableId(parts: string[]): string {
   return `sheets-${(h >>> 0).toString(16)}`
 }
 
-export type SheetsMovimiento = Movimiento & {
-  source: 'sheets'
-  merchant?: string
-  paymentMethod?: string
-  expenseKind?: string
-}
+export type SheetsMovimiento = Movimiento & { source: 'sheets' }
 
 export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> {
   const cfg = SHEETS_CONFIG.movimientos
@@ -65,25 +66,30 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
   const out: SheetsMovimiento[] = []
 
   objects.forEach((row, index) => {
-    const date = row[col.date] ?? ''
+    const datePaid = (row[col.datePaid] ?? '').slice(0, 10)
     const amountRaw = row[col.amount] ?? ''
     const amount = parseAmount(amountRaw)
-    if (!date || !Number.isFinite(amount) || amount === 0) return
+    if (!datePaid || !Number.isFinite(amount) || amount === 0) return
 
     const merchant = row[col.merchant] ?? ''
-    const description = row[col.description] ?? ''
     const categoryRaw = row[col.category] ?? ''
     const paymentMethod = row[col.paymentMethod] ?? ''
-    const typeRaw = row[col.type] ?? ''
-    const tipo = mapTipo(typeRaw)
+    const currency = (row[col.currency] ?? 'EUR').toUpperCase() || 'EUR'
+    const spread = isYes(row[col.spreadOverTime] ?? '')
+    const startDate = (row[col.startDate] ?? '').slice(0, 10) || undefined
+    const endDate = (row[col.endDate] ?? '').slice(0, 10) || undefined
+    const daysRuleRaw = row[col.daysRule] ?? ''
+
+    const tipo: MovimientoTipo = cfg.defaultTipo
     const categoria = mapCategoria(categoryRaw)
-    const nota = [merchant, description].filter(Boolean).join(' · ') || undefined
+    const nota = merchant || undefined
 
     const id = stableId([
-      date,
+      datePaid,
       merchant,
-      description,
       amountRaw,
+      startDate ?? '',
+      endDate ?? '',
       String(index),
     ])
 
@@ -93,12 +99,16 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       tipo,
       cantidad: Math.abs(amount),
       categoria,
-      fecha: date.slice(0, 10),
+      fecha: datePaid,
       nota,
-      creadoEn: `${date}T12:00:00.000Z`,
+      creadoEn: `${datePaid}T12:00:00.000Z`,
       merchant: merchant || undefined,
       paymentMethod: paymentMethod || undefined,
-      expenseKind: typeRaw || undefined,
+      currency,
+      spreadOverTime: spread,
+      startDate: spread ? startDate : undefined,
+      endDate: spread ? endDate : undefined,
+      daysRule: spread ? mapDaysRule(daysRuleRaw) : undefined,
       personas: [],
     })
   })

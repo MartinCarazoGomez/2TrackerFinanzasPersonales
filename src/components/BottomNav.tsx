@@ -8,9 +8,9 @@ const tabs: {
   icon: () => JSX.Element
   end?: boolean
 }[] = [
-  { to: '/', label: 'Movimientos', icon: IconMovimientos, end: true },
+  { to: '/', label: 'Gastos', icon: IconMovimientos, end: true },
+  { to: '/devengados', label: 'Devengados', icon: IconDevengados },
   { to: '/portfolio', label: 'Portfolio', icon: IconPortfolio },
-  { to: '/estadisticas', label: 'Estadísticas', icon: IconStats },
   { to: '/ajustes', label: 'Ajustes', icon: IconSettings },
 ]
 
@@ -45,23 +45,23 @@ function IconMovimientos() {
   )
 }
 
+function IconDevengados() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M7 3h10v2H7V3zm-2 4h14v14H5V7zm2 2v10h10V9H7zm2 2h6v2H9v-2zm0 4h6v2H9v-2z"
+      />
+    </svg>
+  )
+}
+
 function IconPortfolio() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path
         fill="currentColor"
         d="M4 6h6v6H4V6zm10 0h6v4h-6V6zM4 14h6v6H4v-6zm10 2h6v4h-6v-4z"
-      />
-    </svg>
-  )
-}
-
-function IconStats() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M5 19V9h3v10H5zm6 0V5h3v14h-3zm6 0v-6h3v6h-3z"
       />
     </svg>
   )

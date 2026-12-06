@@ -11,7 +11,8 @@ import {
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { fetchMovimientosFromSheets } from '../data/sheetsClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
-import type { Movimiento, PersonaGasto } from '../types/movimientos'
+import { buildDevengos } from '../lib/devengo'
+import type { Devengo, Movimiento, PersonaGasto } from '../types/movimientos'
 
 const STORAGE_KEY = `${APP_STORAGE_PREFIX}-movimientos`
 const PERSONAS_KEY = `${APP_STORAGE_PREFIX}-personas-overlay`
@@ -24,7 +25,10 @@ type NuevoMovimiento = Omit<Movimiento, 'id' | 'creadoEn' | 'personas'> & {
 type SyncStatus = 'idle' | 'loading' | 'ok' | 'error'
 
 type MovimientosContextValue = {
+  /** Caja: lo que pagaste (Date Paid). */
   movimientos: Movimiento[]
+  /** Devengados: importe asignado por día (prorrateos incluidos). */
+  devengos: Devengo[]
   syncStatus: SyncStatus
   syncError: string | null
   lastSyncedAt: number | null
@@ -272,9 +276,12 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     [movimientos, persistOverlay],
   )
 
+  const devengos = useMemo(() => buildDevengos(movimientos), [movimientos])
+
   const value = useMemo(
     () => ({
       movimientos,
+      devengos,
       syncStatus,
       syncError,
       lastSyncedAt,
@@ -288,6 +295,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     }),
     [
       movimientos,
+      devengos,
       syncStatus,
       syncError,
       lastSyncedAt,
