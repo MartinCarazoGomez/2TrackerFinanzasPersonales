@@ -5,6 +5,7 @@ import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { APP_NAME } from '../lib/appName'
 import { formatMoney } from '../lib/format'
+import { groupByMonthAndWeek } from '../lib/groupByPeriod'
 import './Movimientos.css'
 
 export function Movimientos() {
@@ -27,6 +28,11 @@ export function Movimientos() {
     }
     return { totalIngresos: ingresos, totalGastos: gastos }
   }, [movimientos])
+
+  const grouped = useMemo(
+    () => groupByMonthAndWeek(movimientos),
+    [movimientos],
+  )
 
   const balance = totalIngresos - totalGastos
 
@@ -108,12 +114,44 @@ export function Movimientos() {
           </p>
         </div>
       ) : (
-        <div className="mov-list" role="list">
-          {movimientos.map((m) => (
-            <div key={m.id} role="listitem">
-              <MovimientoRow movimiento={m} />
-            </div>
-          ))}
+        <div className="period-list">
+          {grouped.map((month) => {
+            const monthTotal = month.items.reduce((sum, m) => {
+              return sum + (m.tipo === 'gasto' ? -m.cantidad : m.cantidad)
+            }, 0)
+
+            return (
+              <section key={month.key} className="period-month">
+                <header className="period-month__header">
+                  <h2>{month.label}</h2>
+                  <span
+                    className={
+                      monthTotal >= 0
+                        ? 'period-month__total is-pos'
+                        : 'period-month__total is-neg'
+                    }
+                  >
+                    {formatMoney(monthTotal)}
+                  </span>
+                </header>
+
+                {month.weeks.map((week) => (
+                  <div key={week.key} className="period-week">
+                    <h3 className="period-week__header">
+                      Semana {week.label}
+                    </h3>
+                    <div className="mov-list" role="list">
+                      {week.items.map((m) => (
+                        <div key={m.id} role="listitem">
+                          <MovimientoRow movimiento={m} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )
+          })}
         </div>
       )}
 
