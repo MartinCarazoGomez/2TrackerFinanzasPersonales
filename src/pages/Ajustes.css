@@ -1,5 +1,5 @@
 .settings-block {
-  margin-top: 0.5rem;
+  margin-top: 1.35rem;
 }
 
 .settings-block__title {
@@ -7,6 +7,99 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text);
+}
+
+.settings-block__help {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.settings-block__help code,
+.settings-steps code {
+  font-size: 0.82em;
+  padding: 0.05em 0.3em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.settings-steps {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.settings-steps li {
+  margin-bottom: 0.35rem;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-field input {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.settings-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.65rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-btn--primary {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.settings-msg {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.settings-msg.is-ok {
+  color: #15803d;
+}
+
+.settings-msg.is-err {
+  color: #be123c;
 }
 
 .color-grid {

@@ -15,6 +15,8 @@ export function Movimientos() {
     syncStatus,
     syncError,
     lastSyncedAt,
+    writeStatus,
+    writeError,
     refreshFromSheets,
   } = useMovimientos()
   const [modalOpen, setModalOpen] = useState(false)
@@ -37,13 +39,24 @@ export function Movimientos() {
   const balance = totalIngresos - totalGastos
 
   const syncLabel =
-    syncStatus === 'loading'
-      ? 'Sincronizando Sheets…'
-      : syncStatus === 'error'
-        ? `Error Sheets: ${syncError ?? 'desconocido'}`
-        : lastSyncedAt
-          ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
-          : 'Sheets'
+    writeStatus === 'writing'
+      ? 'Escribiendo en Sheets…'
+      : writeStatus === 'error'
+        ? `No se escribió en Sheets: ${writeError ?? 'error'}`
+        : syncStatus === 'loading'
+          ? 'Sincronizando Sheets…'
+          : syncStatus === 'error'
+            ? `Error Sheets: ${syncError ?? 'desconocido'}`
+            : lastSyncedAt
+              ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
+              : 'Sheets'
+
+  const syncTone =
+    writeStatus === 'error' || syncStatus === 'error'
+      ? 'error'
+      : writeStatus === 'writing' || syncStatus === 'loading'
+        ? 'loading'
+        : syncStatus
 
   return (
     <section className="page movimientos">
@@ -55,7 +68,7 @@ export function Movimientos() {
         </p>
         <div className="movimientos__sync">
           <span
-            className={`movimientos__sync-status is-${syncStatus}`}
+            className={`movimientos__sync-status is-${syncTone}`}
             aria-live="polite"
           >
             {syncLabel}

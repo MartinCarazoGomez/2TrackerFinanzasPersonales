@@ -21,6 +21,15 @@ export const SHEETS_CONFIG = {
   /** 0 = solo al abrir / volver a primer plano (iPhone). */
   refreshIntervalMs: 60_000,
 
+  /**
+   * Escritura: URL de la Apps Script web app (.../exec).
+   * También se puede pegar en Ajustes (localStorage gana sobre esto).
+   * Ver scripts/sheets-append.gs
+   */
+  appendWebAppUrl: '',
+  /** Debe coincidir con APPEND_TOKEN en el Apps Script. */
+  appendToken: '',
+
   /** Pestaña de transacciones (cash + prorrateo). */
   movimientos: {
     gid: 0,

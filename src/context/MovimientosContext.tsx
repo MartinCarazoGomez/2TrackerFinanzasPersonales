@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
+import { appendMovimientoToSheets } from '../data/sheetsAppend'
 import { fetchMovimientosFromSheets } from '../data/sheetsClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import { buildDevengos } from '../lib/devengo'
@@ -24,6 +25,8 @@ type NuevoMovimiento = Omit<Movimiento, 'id' | 'creadoEn' | 'personas'> & {
 
 type SyncStatus = 'idle' | 'loading' | 'ok' | 'error'
 
+type WriteStatus = 'idle' | 'writing' | 'ok' | 'error'
+
 type MovimientosContextValue = {
   /** Caja: lo que pagaste (Date Paid). */
   movimientos: Movimiento[]
@@ -32,9 +35,12 @@ type MovimientosContextValue = {
   syncStatus: SyncStatus
   syncError: string | null
   lastSyncedAt: number | null
+  writeStatus: WriteStatus
+  writeError: string | null
   refreshFromSheets: () => Promise<void>
   getMovimiento: (id: string) => Movimiento | undefined
-  addMovimiento: (input: NuevoMovimiento) => void
+  /** Guarda en la app y añade una fila en Google Sheets (si está configurado). */
+  addMovimiento: (input: NuevoMovimiento) => Promise<boolean>
   removeMovimiento: (id: string) => void
   addPersona: (movimientoId: string, nombre: string) => void
   removePersona: (movimientoId: string, personaId: string) => void
@@ -109,6 +115,8 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
+  const [writeStatus, setWriteStatus] = useState<WriteStatus>('idle')
+  const [writeError, setWriteError] = useState<string | null>(null)
   const syncingRef = useRef(false)
 
   const persistOverlay = useCallback((next: PersonasOverlay) => {
@@ -177,16 +185,34 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     [movimientos],
   )
 
-  const addMovimiento = useCallback((input: NuevoMovimiento) => {
-    const nuevo: Movimiento = {
-      ...input,
-      source: 'local',
-      personas: input.tipo === 'gasto' ? (input.personas ?? []) : undefined,
-      id: crypto.randomUUID(),
-      creadoEn: new Date().toISOString(),
-    }
-    setMovimientos((prev) => sortCronologico([nuevo, ...prev]))
-  }, [])
+  const addMovimiento = useCallback(
+    async (input: NuevoMovimiento): Promise<boolean> => {
+      const nuevo: Movimiento = {
+        ...input,
+        source: 'local',
+        personas: input.tipo === 'gasto' ? (input.personas ?? []) : undefined,
+        id: crypto.randomUUID(),
+        creadoEn: new Date().toISOString(),
+      }
+      setMovimientos((prev) => sortCronologico([nuevo, ...prev]))
+      setWriteStatus('writing')
+      setWriteError(null)
+
+      const result = await appendMovimientoToSheets(nuevo)
+      if (!result.ok) {
+        setWriteStatus('error')
+        setWriteError(result.error)
+        return false
+      }
+
+      setWriteStatus('ok')
+      // Quita el apunte local temporal y recarga la fila real de Sheets
+      setMovimientos((prev) => prev.filter((m) => m.id !== nuevo.id))
+      await refreshFromSheets()
+      return true
+    },
+    [refreshFromSheets],
+  )
 
   const removeMovimiento = useCallback(
     (id: string) => {
@@ -285,6 +311,8 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       syncStatus,
       syncError,
       lastSyncedAt,
+      writeStatus,
+      writeError,
       refreshFromSheets,
       getMovimiento,
       addMovimiento,
@@ -299,6 +327,8 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       syncStatus,
       syncError,
       lastSyncedAt,
+      writeStatus,
+      writeError,
       refreshFromSheets,
       getMovimiento,
       addMovimiento,
