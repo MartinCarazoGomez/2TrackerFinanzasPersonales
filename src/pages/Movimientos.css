@@ -117,63 +117,6 @@
   color: #be123c !important;
 }
 
-.period-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.period-month__header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0 0 0.85rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-}
-
-.period-month__header h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-.period-month__total {
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.period-month__total.is-pos {
-  color: #15803d;
-}
-
-.period-month__total.is-neg {
-  color: #be123c;
-}
-
-.period-week {
-  margin-bottom: 0.9rem;
-}
-
-.period-week:last-child {
-  margin-bottom: 0;
-}
-
-.period-week__header {
-  margin: 0 0 0.45rem;
-  padding-left: 0.15rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .mov-list {
   background: var(--surface);
   border: 1px solid var(--border);

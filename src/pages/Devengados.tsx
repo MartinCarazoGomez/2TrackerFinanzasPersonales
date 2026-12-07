@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { PeriodList } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta } from '../data/categorias'
@@ -104,43 +105,10 @@ export function Devengados() {
           <p>Cuando haya movimientos en Sheets, aparecerán aquí asignados.</p>
         </div>
       ) : (
-        <div className="period-list">
-          {grouped.map((month) => {
-            const monthTotal = month.items.reduce((sum, d) => {
-              return sum + (d.tipo === 'gasto' ? -d.cantidad : d.cantidad)
-            }, 0)
-
-            return (
-              <section key={month.key} className="period-month">
-                <header className="period-month__header">
-                  <h2>{month.label}</h2>
-                  <span
-                    className={
-                      monthTotal >= 0
-                        ? 'period-month__total is-pos'
-                        : 'period-month__total is-neg'
-                    }
-                  >
-                    {formatMoney(monthTotal)}
-                  </span>
-                </header>
-
-                {month.weeks.map((week) => (
-                  <div key={week.key} className="period-week">
-                    <h3 className="period-week__header">
-                      Semana {week.label}
-                    </h3>
-                    <div className="mov-list" role="list">
-                      {week.items.map((d) => (
-                        <DevengoRow key={d.id} d={d} />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </section>
-            )
-          })}
-        </div>
+        <PeriodList
+          months={grouped}
+          renderItem={(d) => <DevengoRow d={d} />}
+        />
       )}
     </section>
   )

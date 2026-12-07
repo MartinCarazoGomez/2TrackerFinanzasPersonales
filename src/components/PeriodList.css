@@ -1,0 +1,157 @@
+.period-shell {
+  position: relative;
+  /* Hueco para el rail de años a la derecha */
+  padding-right: 2.6rem;
+}
+
+.period-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.period-year {
+  scroll-margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.period-year__label {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.period-month.is-collapsed .period-month__header {
+  margin-bottom: 0;
+}
+
+.period-month__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0 0 0.85rem;
+  padding: 0.15rem 0 0.55rem;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.period-month__header:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: 0.35rem;
+}
+
+.period-month__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.period-month__chevron {
+  flex-shrink: 0;
+  width: 0.85rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.period-month__header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.period-month__total {
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-month__total.is-pos {
+  color: #15803d;
+}
+
+.period-month__total.is-neg {
+  color: #be123c;
+}
+
+.period-week {
+  margin-bottom: 0.9rem;
+}
+
+.period-week:last-child {
+  margin-bottom: 0;
+}
+
+.period-week__header {
+  margin: 0 0 0.45rem;
+  padding-left: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.year-rail {
+  position: fixed;
+  top: 50%;
+  right: max(0.35rem, env(safe-area-inset-right));
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  padding: 0.35rem 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 10%, transparent);
+  backdrop-filter: blur(10px);
+  transform: translateY(-50%);
+  max-height: min(52vh, 22rem);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.year-rail__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.4rem 0.45rem;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.year-rail__btn.is-active,
+.year-rail__btn:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.year-rail__btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}

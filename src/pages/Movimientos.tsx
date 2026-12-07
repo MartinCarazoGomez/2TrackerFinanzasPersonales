@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AddMovimientoModal } from '../components/AddMovimientoModal'
 import { MovimientoRow } from '../components/MovimientoRow'
+import { PeriodList } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { APP_NAME } from '../lib/appName'
@@ -127,45 +128,10 @@ export function Movimientos() {
           </p>
         </div>
       ) : (
-        <div className="period-list">
-          {grouped.map((month) => {
-            const monthTotal = month.items.reduce((sum, m) => {
-              return sum + (m.tipo === 'gasto' ? -m.cantidad : m.cantidad)
-            }, 0)
-
-            return (
-              <section key={month.key} className="period-month">
-                <header className="period-month__header">
-                  <h2>{month.label}</h2>
-                  <span
-                    className={
-                      monthTotal >= 0
-                        ? 'period-month__total is-pos'
-                        : 'period-month__total is-neg'
-                    }
-                  >
-                    {formatMoney(monthTotal)}
-                  </span>
-                </header>
-
-                {month.weeks.map((week) => (
-                  <div key={week.key} className="period-week">
-                    <h3 className="period-week__header">
-                      Semana {week.label}
-                    </h3>
-                    <div className="mov-list" role="list">
-                      {week.items.map((m) => (
-                        <div key={m.id} role="listitem">
-                          <MovimientoRow movimiento={m} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </section>
-            )
-          })}
-        </div>
+        <PeriodList
+          months={grouped}
+          renderItem={(m) => <MovimientoRow movimiento={m} />}
+        />
       )}
 
       <button
