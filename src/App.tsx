@@ -7,6 +7,7 @@ import { Ajustes } from './pages/Ajustes'
 import { Devengados } from './pages/Devengados'
 import { MovimientoDetalle } from './pages/MovimientoDetalle'
 import { Movimientos } from './pages/Movimientos'
+import { Patrimonio } from './pages/Patrimonio'
 import { Portfolio } from './pages/Portfolio'
 import './App.css'
 
@@ -24,6 +25,7 @@ export default function App() {
                   <Route path="/devengados" element={<Devengados />} />
                   <Route path="/movimiento/:id" element={<MovimientoDetalle />} />
                   <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/patrimonio" element={<Patrimonio />} />
                   <Route path="/ajustes" element={<Ajustes />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

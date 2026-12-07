@@ -5,7 +5,7 @@
   right: 0;
   z-index: 50;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.25rem;
   padding: 0.5rem 0.4rem calc(0.5rem + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -22,7 +22,7 @@
   border-radius: 0.75rem;
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.65rem;
+  font-size: 0.58rem;
   font-weight: 500;
   letter-spacing: 0.01em;
   transition: color 0.15s ease, background 0.15s ease;
@@ -47,7 +47,7 @@
     left: 50%;
     right: auto;
     bottom: 1.25rem;
-    width: min(420px, calc(100% - 2rem));
+    width: min(560px, calc(100% - 2rem));
     transform: translateX(-50%);
     border: 1px solid var(--border);
     border-radius: 1.25rem;

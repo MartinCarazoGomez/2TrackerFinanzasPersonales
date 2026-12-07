@@ -1,0 +1,199 @@
+.patrimonio .page__header {
+  margin-bottom: 1.15rem;
+}
+
+.evo-card {
+  margin: 0 0 0.9rem;
+  padding: 0.95rem 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.evo-card--gasto {
+  box-shadow: inset 3px 0 0 #be123c;
+}
+
+.evo-card--ingreso {
+  box-shadow: inset 3px 0 0 #15803d;
+}
+
+.evo-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.evo-card h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.evo-card__sub {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.evo-card__metric {
+  flex: 0 1 8.5rem;
+  min-width: 0;
+  text-align: right;
+}
+
+.evo-card__value {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.evo-card--gasto .evo-card__value {
+  color: #be123c;
+}
+
+.evo-card--ingreso .evo-card__value {
+  color: #15803d;
+}
+
+.evo-card--patrimonio .evo-card__value {
+  color: var(--accent);
+}
+
+.evo-card__delta {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.evo-card__delta small {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.evo-card__delta--pos {
+  color: #15803d;
+}
+
+.evo-card__delta--neg {
+  color: #be123c;
+}
+
+.evo-card__note {
+  margin: 0.55rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.evo-card__split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.55rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.evo-card__split strong {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.evo-custom-btn {
+  width: 100%;
+  margin-top: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0.62rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.evo-custom-btn.is-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.evo-custom {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.evo-custom__dates {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 420px) {
+  .evo-custom__dates {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.evo-custom label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.evo-custom input[type='date'] {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.45rem 0.5rem;
+}
+
+.evo-custom__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.15rem;
+}
+
+.evo-custom__head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.evo-custom__head strong {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.evo-custom__error {
+  margin: 0.2rem 0 0;
+  color: #be123c;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}

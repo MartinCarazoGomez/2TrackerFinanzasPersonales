@@ -11,6 +11,7 @@ const tabs: {
   { to: '/', label: 'Gastos', icon: IconMovimientos, end: true },
   { to: '/devengados', label: 'Devengados', icon: IconDevengados },
   { to: '/portfolio', label: 'Portfolio', icon: IconPortfolio },
+  { to: '/patrimonio', label: 'Patrimonio', icon: IconPatrimonio },
   { to: '/ajustes', label: 'Ajustes', icon: IconSettings },
 ]
 
@@ -62,6 +63,17 @@ function IconPortfolio() {
       <path
         fill="currentColor"
         d="M4 6h6v6H4V6zm10 0h6v4h-6V6zM4 14h6v6H4v-6zm10 2h6v4h-6v-4z"
+      />
+    </svg>
+  )
+}
+
+function IconPatrimonio() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 19h16v2H4v-2zM6 16h3v2H6v-2zm5-4h3v6h-3v-6zm5-5h3v11h-3V7z"
       />
     </svg>
   )

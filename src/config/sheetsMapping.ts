@@ -108,6 +108,47 @@ export const SHEETS_CONFIG = {
 
     fallbackCategory: 'otros',
   },
+
+  /**
+   * Hoja aparte: seguimiento de patrimonio (posiciones + historial).
+   * https://docs.google.com/spreadsheets/d/1oa4b3TcJEiLgHUS3rEp-pyGy8P5QnQ3CebBwNJ7TQM8
+   */
+  patrimonio: {
+    spreadsheetId: '1oa4b3TcJEiLgHUS3rEp-pyGy8P5QnQ3CebBwNJ7TQM8',
+    posiciones: {
+      gid: 1,
+      columns: {
+        ticker: 'Ticker',
+        cantidad: 'Cantidad',
+        valorEur: 'Valor Actual (EUR)',
+      },
+    },
+    historial: {
+      gid: 276200826,
+      columns: {
+        fecha: 'Fecha',
+        hora: 'Hora',
+        tipo: 'Tipo',
+        ticker: 'Ticker',
+        cantidad: 'Cantidad',
+        importeEur: 'Importe Total (EUR)',
+      },
+    },
+    cripto: {
+      gid: 2,
+      columns: {
+        ticker: 'Ticker',
+        cantidad: 'Cantidad',
+        valorEur: 'Valor Actual (EUR)',
+      },
+    },
+    efectivo: {
+      gid: 3,
+      columns: {
+        valorEur: 'Valor Actual (EUR)',
+      },
+    },
+  },
 } as const
 
 export type SheetsConfig = typeof SHEETS_CONFIG

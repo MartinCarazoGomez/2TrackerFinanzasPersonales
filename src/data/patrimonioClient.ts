@@ -1,0 +1,291 @@
+import { SHEETS_CONFIG } from '../config/sheetsMapping'
+import { parseAmount, parseCsv, rowsToObjects } from '../lib/csv'
+import { todayISO } from '../lib/format'
+import type { Step } from '../lib/patrimonioSeries'
+import {
+  getBinanceCloses,
+  getEurRates,
+  getYahooCloses,
+  marketForTicker,
+  persistPriceCache,
+  type CloseSeries,
+} from './priceHistory'
+
+export type PatrimonioSheetData = {
+  /** Valor de mercado al cierre de cada día. */
+  steps: Step[]
+  totalEur: number
+}
+
+type Row = Record<string, string>
+type Book = { qty: number; costEur: number }
+type QtyStep = { date: string; qty: number }
+
+type Holding = {
+  ticker: string
+  qtySteps: QtyStep[]
+  /** Precio medio de compra en EUR, por si no hay cotización. */
+  unitEur: number
+  /** Precio de la hoja para hoy, en EUR por unidad. */
+  liveUnitEur: number | null
+}
+
+type Ledger = {
+  from: string | null
+  cashEur: number
+  holdings: Holding[]
+}
+
+function csvUrl(spreadsheetId: string, gid: number): string {
+  return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1&t=${Date.now()}`
+}
+
+async function fetchRows(spreadsheetId: string, gid: number): Promise<Row[]> {
+  const res = await fetch(csvUrl(spreadsheetId, gid), { cache: 'no-store' })
+  if (!res.ok) throw new Error(`Sheets HTTP ${res.status}`)
+  return rowsToObjects(parseCsv(await res.text()))
+}
+
+function num(raw: string | undefined): number {
+  if (!raw || !raw.trim()) return NaN
+  return parseAmount(raw)
+}
+
+/** Compra y aportación entran; venta y retirada salen. */
+function flowOf(tipo: string): 'in' | 'out' | 'ignore' {
+  const t = tipo.trim().toLowerCase()
+  if (t.startsWith('compra') || t.startsWith('aport')) return 'in'
+  if (t.startsWith('venta') || t.startsWith('retir')) return 'out'
+  return 'ignore'
+}
+
+function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, (m || 1) - 1, (d || 1) + days)
+  const yy = dt.getFullYear()
+  const mm = String(dt.getMonth() + 1).padStart(2, '0')
+  const dd = String(dt.getDate()).padStart(2, '0')
+  return `${yy}-${mm}-${dd}`
+}
+
+function eachDay(from: string, to: string): string[] {
+  const out: string[] = []
+  let cursor = from
+  while (cursor <= to && out.length < 5000) {
+    out.push(cursor)
+    cursor = addDays(cursor, 1)
+  }
+  return out
+}
+
+function cents(n: number): number {
+  return Math.round(n * 100) / 100
+}
+
+/**
+ * Último valor conocido en o antes de `date`.
+ * Si la serie empieza después, usa el primer cierre.
+ * El cursor asume que las fechas llegan en orden.
+ */
+function priceCursor(series: CloseSeries | null): (date: string) => number | null {
+  if (!series || series.closes.size === 0) return () => null
+  const points = [...series.closes.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  let index = -1
+  return (date: string) => {
+    while (index + 1 < points.length && points[index + 1][0] <= date) index += 1
+    if (index >= 0) return points[index][1]
+    return points[0][1]
+  }
+}
+
+function qtyCursor(steps: QtyStep[]): (date: string) => number {
+  let index = -1
+  let qty = 0
+  return (date: string) => {
+    while (index + 1 < steps.length && steps[index + 1].date <= date) {
+      index += 1
+      qty = steps[index].qty
+    }
+    return qty
+  }
+}
+
+function collapseDays(changes: QtyStep[]): QtyStep[] {
+  const out: QtyStep[] = []
+  for (const change of changes) {
+    const last = out[out.length - 1]
+    if (last && last.date === change.date) last.qty = change.qty
+    else out.push({ date: change.date, qty: change.qty })
+  }
+  return out
+}
+
+function buildLedger(input: {
+  posiciones: Row[]
+  historial: Row[]
+  cripto: Row[]
+  efectivo: Row[]
+}): Ledger {
+  const cfg = SHEETS_CONFIG.patrimonio
+  const posCol = cfg.posiciones.columns
+  const histCol = cfg.historial.columns
+  const criptoCol = cfg.cripto.columns
+  const cashCol = cfg.efectivo.columns
+
+  const live = new Map<string, { qty: number; valor: number }>()
+  const takeLive = (rows: Row[], tickerKey: string, qtyKey: string, valorKey: string) => {
+    for (const row of rows) {
+      const ticker = (row[tickerKey] ?? '').trim()
+      if (!ticker) continue
+      const qty = num(row[qtyKey])
+      const valor = num(row[valorKey])
+      const prev = live.get(ticker) ?? { qty: 0, valor: 0 }
+      live.set(ticker, {
+        qty: prev.qty + (Number.isFinite(qty) ? qty : 0),
+        valor: prev.valor + (Number.isFinite(valor) ? valor : 0),
+      })
+    }
+  }
+  takeLive(input.posiciones, posCol.ticker, posCol.cantidad, posCol.valorEur)
+  takeLive(input.cripto, criptoCol.ticker, criptoCol.cantidad, criptoCol.valorEur)
+
+  let cashEur = 0
+  for (const row of input.efectivo) {
+    const valor = num(row[cashCol.valorEur])
+    if (Number.isFinite(valor)) cashEur += valor
+  }
+
+  const ops = input.historial
+    .map((row) => ({
+      fecha: (row[histCol.fecha] ?? '').slice(0, 10),
+      hora: row[histCol.hora] ?? '',
+      tipo: row[histCol.tipo] ?? '',
+      ticker: (row[histCol.ticker] ?? '').trim(),
+      cantidad: num(row[histCol.cantidad]),
+      eur: num(row[histCol.importeEur]),
+    }))
+    .filter((op) => /^\d{4}-\d{2}-\d{2}$/.test(op.fecha) && op.ticker)
+    .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
+
+  const book = new Map<string, Book>()
+  const changes = new Map<string, QtyStep[]>()
+  let from: string | null = null
+
+  for (const op of ops) {
+    const flow = flowOf(op.tipo)
+    if (flow === 'ignore') continue
+    const shares = Number.isFinite(op.cantidad) ? Math.abs(op.cantidad) : 0
+    if (shares <= 0) continue
+    if (!from || op.fecha < from) from = op.fecha
+    const prev = book.get(op.ticker) ?? { qty: 0, costEur: 0 }
+    const unit = Number.isFinite(op.eur) ? Math.abs(op.eur) / shares : prev.qty > 0 ? prev.costEur / prev.qty : 0
+    let next: Book
+    if (flow === 'in') {
+      const qty = prev.qty + shares
+      const costEur = prev.costEur + unit * shares
+      next = { qty, costEur }
+    } else {
+      const avg = prev.qty > 0 ? prev.costEur / prev.qty : unit
+      const qty = Math.max(0, prev.qty - shares)
+      next = { qty, costEur: qty * avg }
+    }
+    book.set(op.ticker, next)
+    const list = changes.get(op.ticker) ?? []
+    list.push({ date: op.fecha, qty: next.qty })
+    changes.set(op.ticker, list)
+  }
+
+  const traded = new Set(changes.keys())
+  const holdings: Holding[] = []
+
+  for (const [ticker, list] of changes) {
+    const pos = book.get(ticker) ?? { qty: 0, costEur: 0 }
+    const open = live.get(ticker)
+    const unitEur = pos.qty > 1e-8 ? pos.costEur / pos.qty : 0
+    holdings.push({
+      ticker,
+      qtySteps: collapseDays(list),
+      unitEur,
+      liveUnitEur: open && open.qty > 0 ? open.valor / open.qty : null,
+    })
+  }
+
+  const start = from ?? todayISO()
+  for (const [ticker, open] of live) {
+    if (traded.has(ticker) || open.qty <= 1e-8) continue
+    holdings.push({
+      ticker,
+      qtySteps: [{ date: start, qty: open.qty }],
+      unitEur: open.valor / open.qty,
+      liveUnitEur: open.valor / open.qty,
+    })
+  }
+
+  return { from, cashEur, holdings }
+}
+
+async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
+  const to = todayISO()
+  const from = ledger.from ?? (ledger.holdings.length > 0 ? to : null)
+  if (!from) return { steps: [], totalEur: 0 }
+
+  const markets = await Promise.all(
+    ledger.holdings.map(async (holding) => {
+      const market = marketForTicker(holding.ticker)
+      if (!market) return null
+      if (market.kind === 'binance') return getBinanceCloses(market.id, from, to)
+      return getYahooCloses(market.id, from, to)
+    }),
+  )
+
+  const currencies = new Set<string>()
+  for (const series of markets) {
+    if (series && series.currency !== 'EUR') currencies.add(series.currency)
+  }
+  const fxEntries = await Promise.all(
+    [...currencies].map(async (currency) => {
+      const rates = await getEurRates(currency, from, to)
+      return [currency, priceCursor(rates)] as const
+    }),
+  )
+  const fx = new Map(fxEntries)
+  persistPriceCache()
+
+  const qtyAt = ledger.holdings.map((holding) => qtyCursor(holding.qtySteps))
+  const priceAt = markets.map((series) => priceCursor(series))
+  const currencyAt = markets.map((series) => series?.currency ?? 'EUR')
+
+  const steps: Step[] = []
+  for (const day of eachDay(from, to)) {
+    let sum = day === to ? ledger.cashEur : 0
+    ledger.holdings.forEach((holding, i) => {
+      const qty = qtyAt[i](day)
+      if (qty <= 1e-8) return
+      const price = priceAt[i](day)
+      const currency = currencyAt[i]
+      const rate = currency === 'EUR' ? 1 : fx.get(currency)?.(day)
+      if (price != null && rate != null) {
+        sum += qty * price * rate
+        return
+      }
+      const book = day === to && holding.liveUnitEur != null ? holding.liveUnitEur : holding.unitEur
+      sum += qty * book
+    })
+    steps.push({ date: day, value: cents(sum) })
+  }
+
+  const totalEur = steps.length > 0 ? steps[steps.length - 1].value : 0
+  return { steps, totalEur }
+}
+
+export async function fetchPatrimonioSheet(): Promise<PatrimonioSheetData> {
+  const cfg = SHEETS_CONFIG.patrimonio
+  const id = cfg.spreadsheetId
+  const [posiciones, historial, cripto, efectivo] = await Promise.all([
+    fetchRows(id, cfg.posiciones.gid),
+    fetchRows(id, cfg.historial.gid),
+    fetchRows(id, cfg.cripto.gid),
+    fetchRows(id, cfg.efectivo.gid),
+  ])
+  return valueLedger(buildLedger({ posiciones, historial, cripto, efectivo }))
+}
