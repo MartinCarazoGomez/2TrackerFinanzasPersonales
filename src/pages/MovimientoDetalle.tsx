@@ -5,6 +5,7 @@ import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
+import { movimientoDetailLines } from '../lib/movimientoLabel'
 import './MovimientoDetalle.css'
 
 export function MovimientoDetalle() {
@@ -29,6 +30,7 @@ export function MovimientoDetalle() {
   const Icon = meta.icon
   const isGasto = movimiento.tipo === 'gasto'
   const personas = movimiento.personas ?? []
+  const lines = movimientoDetailLines(movimiento)
 
   function handleAddPersona(e: FormEvent) {
     e.preventDefault()
@@ -59,20 +61,21 @@ export function MovimientoDetalle() {
             {isGasto ? '−' : '+'}
             {formatMoney(movimiento.cantidad)}
           </h1>
+          {lines.length > 0 ? (
+            <ul className="detalle__lines">
+              {lines.map((line, index) => (
+                <li key={`${index}-${line}`}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
           <p className="detalle__meta">
             Pagado{' '}
             <time dateTime={movimiento.fecha}>
               {formatFecha(movimiento.fecha)}
             </time>
-            {movimiento.merchant ? ` · ${movimiento.merchant}` : null}
-            {movimiento.subcategory ? ` · ${movimiento.subcategory}` : null}
-            {movimiento.categoryGroup
-              ? ` · ${movimiento.categoryGroup}`
+            {movimiento.currency && movimiento.currency !== 'EUR'
+              ? ` · ${movimiento.currency}`
               : null}
-            {movimiento.paymentMethod
-              ? ` · ${movimiento.paymentMethod}`
-              : null}
-            {movimiento.currency ? ` · ${movimiento.currency}` : null}
             {movimiento.originalAmount != null &&
             movimiento.currency &&
             movimiento.currency !== 'EUR'

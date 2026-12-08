@@ -106,6 +106,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     if (!datePaid || !Number.isFinite(amount) || amount === 0) return
 
     const merchant = row[col.merchant] ?? ''
+    const description = row[col.description] ?? ''
     const categoryGroup = row[col.category] ?? ''
     const subcategory = row[col.subcategory] ?? ''
     const detail = row[col.detail] ?? ''
@@ -147,6 +148,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       nota,
       creadoEn: `${datePaid}T12:00:00.000Z`,
       merchant: merchant || undefined,
+      description: description || undefined,
       paymentMethod: paymentMethod || undefined,
       currency,
       originalAmount: Number.isFinite(originalAmount)

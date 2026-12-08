@@ -56,6 +56,7 @@ function toDevengo(
     categoria: m.categoria,
     fecha,
     merchant: m.merchant,
+    description: m.description,
     currency: m.currency,
     categoryGroup: m.categoryGroup,
     subcategory: m.subcategory,

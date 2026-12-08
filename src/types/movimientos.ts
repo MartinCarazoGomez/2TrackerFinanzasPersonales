@@ -38,6 +38,8 @@ export type Movimiento = {
   personas?: PersonaGasto[]
   source?: 'sheets' | 'local'
   merchant?: string
+  /** Descripción en la hoja. */
+  description?: string
   paymentMethod?: string
   currency?: string
   /** Importe original en la divisa de pago. */
@@ -63,6 +65,7 @@ export type Devengo = {
   categoria: Categoria
   fecha: string
   merchant?: string
+  description?: string
   currency?: string
   categoryGroup?: string
   subcategory?: string

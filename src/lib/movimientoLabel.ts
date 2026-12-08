@@ -1,19 +1,18 @@
-/** Línea descriptiva: Comercio · Persona/Situación · Qué · Detalle · Método. */
-export function formatMovimientoCaption(parts: {
-  merchant?: string
+/** Detalle bajo el importe: descripción, pago, persona, qué y detalle. */
+export function movimientoDetailLines(parts: {
+  description?: string
+  paymentMethod?: string
   categoryGroup?: string
   subcategory?: string
   detail?: string
-  paymentMethod?: string
-}): string {
+}): string[] {
   return [
-    parts.merchant,
+    parts.description,
+    parts.paymentMethod,
     parts.categoryGroup,
     parts.subcategory,
     parts.detail,
-    parts.paymentMethod,
   ]
-    .map((p) => p?.trim())
-    .filter((p): p is string => Boolean(p))
-    .join(' · ')
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
 }

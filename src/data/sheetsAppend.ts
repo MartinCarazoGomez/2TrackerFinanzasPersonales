@@ -69,6 +69,7 @@ export function movimientoToSheetFields(
     | 'fechaDevengo'
     | 'nota'
     | 'merchant'
+    | 'description'
     | 'currency'
     | 'paymentMethod'
     | 'categoryGroup'
@@ -114,6 +115,7 @@ export function movimientoToSheetFields(
     [col.amount]: signed,
     [col.currency]: currency,
     [col.merchant]: merchant,
+    [col.description]: m.description || '',
     [col.category]: persona,
     [col.subcategory]: que,
     [col.detail]: detail,

@@ -6,7 +6,8 @@
  *
  * Hoja actual (gid 0) cabeceras:
  * Fecha Pago | Fecha Devengo | Importe Original | Importe (EUR) | Moneda |
- * Comercio | Persona / Situación | Qué | Detalle | Método de Pago |
+ * Comercio - Deudor | Persona / Situación | Qué | Detalle | Descripción |
+ * Método de Pago |
  * ¿Repartir en el tiempo? | Fecha Inicio | Fecha Fin | Regla de Días
  */
 
@@ -45,7 +46,8 @@ export const SHEETS_CONFIG = {
       /** Importe ya convertido a euros. */
       amount: 'Importe (EUR)',
       currency: 'Moneda',
-      merchant: 'Comercio',
+      merchant: 'Comercio - Deudor',
+      description: 'Descripción',
       /** Persona / contexto: María, Yo mismo, Rodri + Alberto… */
       category: 'Persona / Situación',
       /** Tipo de gasto: Supermercado, Deporte, Alimento… */
