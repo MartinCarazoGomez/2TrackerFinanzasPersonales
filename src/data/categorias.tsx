@@ -423,11 +423,17 @@ export function resolveMovimientoIcon(parts: HintParts): IconFn {
     return ICONS.regalo
   }
   if (
+    blob.includes('toogood') ||
+    blob.includes('too good to go') ||
+    blob.includes('tgtg')
+  ) {
+    return ICONS.alimento
+  }
+  if (
     blob.includes('super') ||
     blob.includes('compra') ||
     blob.includes('carrefour') ||
-    blob.includes('ahorramas') ||
-    blob.includes('toogood')
+    blob.includes('ahorramas')
   ) {
     return ICONS.supermercado
   }
