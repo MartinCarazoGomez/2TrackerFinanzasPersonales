@@ -30,12 +30,10 @@
 }
 
 .mov-row--gasto .mov-row__icon {
-  color: #be123c;
   background: #be123c14;
 }
 
 .mov-row--ingreso .mov-row__icon {
-  color: #15803d;
   background: #15803d14;
 }
 
