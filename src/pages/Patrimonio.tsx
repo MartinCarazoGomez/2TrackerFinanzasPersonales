@@ -309,9 +309,9 @@ const EvolutionCard = memo(function EvolutionCard({
         kind === 'patrimonio' &&
           (model.portfolioFromSheet ? (
             <p className="evo-card__note">
-              Cada día usa el cierre de ese día y la cantidad del historial. La
-              cripto sin fecha de compra usa la cantidad de ahora. Lo que no
-              cotiza se queda al precio de la operación.
+              Cada día usa el cierre de ese día y la cantidad del historial. El
+              valor de hoy es el de la hoja. La cripto sin fecha de compra usa
+              la cantidad de ahora.
             </p>
           ) : (
             <>

@@ -4,7 +4,7 @@ import { fetchPatrimonioSheet } from '../data/patrimonioClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import type { Step } from '../lib/patrimonioSeries'
 
-const CACHE_KEY = `${APP_STORAGE_PREFIX}-patrimonio-market`
+const CACHE_KEY = `${APP_STORAGE_PREFIX}-patrimonio-market-v2`
 
 type Cache = {
   steps: Step[]

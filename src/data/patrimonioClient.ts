@@ -28,6 +28,8 @@ type Holding = {
   unitEur: number
   /** Precio de la hoja para hoy, en EUR por unidad. */
   liveUnitEur: number | null
+  /** Valor Actual (EUR) de la hoja. Es el punto de hoy. */
+  liveValorEur: number | null
 }
 
 type Ledger = {
@@ -135,7 +137,11 @@ function buildLedger(input: {
   const live = new Map<string, { qty: number; valor: number }>()
   const takeLive = (rows: Row[], tickerKey: string, qtyKey: string, valorKey: string) => {
     for (const row of rows) {
-      const ticker = (row[tickerKey] ?? '').trim()
+      let ticker = (row[tickerKey] ?? '').trim()
+      if (!ticker) {
+        const first = (Object.values(row)[0] ?? '').trim()
+        if (/^[A-Za-z0-9:.][A-Za-z0-9:.-]{1,24}$/.test(first)) ticker = first
+      }
       if (!ticker) continue
       const qty = num(row[qtyKey])
       const valor = num(row[valorKey])
@@ -207,6 +213,7 @@ function buildLedger(input: {
       qtySteps: collapseDays(list),
       unitEur,
       liveUnitEur: open && open.qty > 0 ? open.valor / open.qty : null,
+      liveValorEur: open && open.qty > 0 ? open.valor : null,
     })
   }
 
@@ -218,6 +225,7 @@ function buildLedger(input: {
       qtySteps: [{ date: start, qty: open.qty }],
       unitEur: open.valor / open.qty,
       liveUnitEur: open.valor / open.qty,
+      liveValorEur: open.valor,
     })
   }
 
@@ -261,6 +269,10 @@ async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
     ledger.holdings.forEach((holding, i) => {
       const qty = qtyAt[i](day)
       if (qty <= 1e-8) return
+      if (day === to && holding.liveValorEur != null) {
+        sum += holding.liveValorEur
+        return
+      }
       const price = priceAt[i](day)
       const currency = currencyAt[i]
       const rate = currency === 'EUR' ? 1 : fx.get(currency)?.(day)
