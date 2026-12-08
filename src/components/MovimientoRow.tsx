@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
-import { formatFecha, formatMoney } from '../lib/format'
+import { usePreferences } from '../context/PreferencesContext'
+import { formatFecha } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import type { Movimiento } from '../types/movimientos'
 import './MovimientoRow.css'
@@ -10,6 +11,7 @@ type Props = {
 }
 
 export function MovimientoRow({ movimiento }: Props) {
+  const { formatEur } = usePreferences()
   const meta = getCategoriaMeta(movimiento.tipo, movimiento.categoria)
   const Icon = resolveMovimientoIcon({
     tipo: movimiento.tipo,
@@ -53,7 +55,7 @@ export function MovimientoRow({ movimiento }: Props) {
     <Link
       to={`/movimiento/${movimiento.id}`}
       className={`mov-row mov-row--${movimiento.tipo}`}
-      aria-label={`${line}: ${formatMoney(movimiento.cantidad)}`}
+      aria-label={`${line}: ${formatEur(movimiento.cantidad)}`}
     >
       <div className="mov-row__icon" aria-hidden="true">
         <Icon />
@@ -62,7 +64,7 @@ export function MovimientoRow({ movimiento }: Props) {
       <div className="mov-row__body">
         <span className="mov-row__amount">
           {isIngreso ? '+' : '−'}
-          {formatMoney(movimiento.cantidad)}
+          {formatEur(movimiento.cantidad)}
         </span>
         <span className="mov-row__detail">{line}</span>
       </div>

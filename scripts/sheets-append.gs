@@ -1,8 +1,8 @@
 /**
- * Tracker Finanzas Personales — añadir fila a la hoja desde la app.
+ * Tracker Finanzas Personales — añadir fila / operación a Sheets.
  *
  * INSTALACIÓN (una vez, ~2 min):
- * 1. Abre tu Google Sheet.
+ * 1. Abre tu Google Sheet de GASTOS (o un Apps Script con acceso a ambas hojas).
  * 2. Extensiones → Apps Script.
  * 3. Borra el código por defecto, pega TODO este archivo.
  * 4. Cambia APPEND_TOKEN a un secreto tuyo (el mismo que pondrás en Ajustes).
@@ -13,6 +13,9 @@
  * 7. Copiar la URL (.../exec) y pegarla en la app → Ajustes → Escritura Sheets.
  *
  * Tras cambiar el token o el código: Implementar → Administrar → Nueva versión.
+ *
+ * action: 'append' (default) → añade una fila (movimientos).
+ * action: 'trade' → Historial + actualiza Acciones/Cripto en el spreadsheet de patrimonio.
  */
 
 var APPEND_TOKEN = 'cambia-este-token'
@@ -28,26 +31,213 @@ function doPost(e) {
       return json_({ ok: false, error: 'unauthorized' })
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet()
-    var sheet = ss.getSheets()[0]
-    var lastCol = Math.max(sheet.getLastColumn(), 1)
-    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
-    var fields = data.fields || {}
+    if (data.action === 'trade') {
+      return handleTrade_(data)
+    }
 
-    var row = headers.map(function (header) {
-      var key = String(header || '').trim()
-      if (!key) return ''
-      if (Object.prototype.hasOwnProperty.call(fields, key)) {
-        return fields[key]
-      }
-      return ''
-    })
-
-    sheet.appendRow(row)
+    var ss = data.spreadsheetId
+      ? SpreadsheetApp.openById(data.spreadsheetId)
+      : SpreadsheetApp.getActiveSpreadsheet()
+    var sheet = resolveSheet_(ss, data)
+    appendFields_(sheet, data.fields || {})
     return json_({ ok: true })
   } catch (err) {
     return json_({ ok: false, error: String(err) })
   }
+}
+
+function handleTrade_(data) {
+  if (!data.spreadsheetId) {
+    return json_({ ok: false, error: 'missing spreadsheetId' })
+  }
+  var ss = SpreadsheetApp.openById(data.spreadsheetId)
+  var hist = resolveSheet_(ss, { gid: data.historialGid })
+  if (!hist) {
+    return json_({ ok: false, error: 'historial sheet not found' })
+  }
+  appendFields_(hist, data.fields || {})
+
+  var pos = data.position
+  if (pos && pos.sheetGid != null) {
+    var posSheet = resolveSheet_(ss, { gid: pos.sheetGid })
+    if (!posSheet) {
+      return json_({ ok: false, error: 'position sheet not found' })
+    }
+    upsertPosition_(posSheet, pos)
+  }
+  return json_({ ok: true })
+}
+
+function resolveSheet_(ss, data) {
+  if (data && data.gid != null) {
+    var sheets = ss.getSheets()
+    for (var i = 0; i < sheets.length; i++) {
+      if (String(sheets[i].getSheetId()) === String(data.gid)) {
+        return sheets[i]
+      }
+    }
+  }
+  if (data && data.sheetName) {
+    return ss.getSheetByName(data.sheetName)
+  }
+  return ss.getSheets()[0]
+}
+
+function appendFields_(sheet, fields) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1)
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
+  var row = headers.map(function (header) {
+    var key = String(header || '').trim()
+    if (!key) return ''
+    if (Object.prototype.hasOwnProperty.call(fields, key)) {
+      return fields[key]
+    }
+    return ''
+  })
+  sheet.appendRow(row)
+}
+
+function parseSheetNumber_(value) {
+  if (typeof value === 'number') return value
+  var s = String(value == null ? '' : value)
+    .replace(/€/g, '')
+    .replace(/%/g, '')
+    .replace(/\s/g, '')
+    .replace(/,/g, '')
+    .trim()
+  if (!s) return NaN
+  var n = Number(s)
+  return isFinite(n) ? n : NaN
+}
+
+function formatMoney_(n) {
+  return (
+    n.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + ' €'
+  )
+}
+
+function colIndex_(headers, name) {
+  for (var i = 0; i < headers.length; i++) {
+    if (String(headers[i] || '').trim() === name) return i
+  }
+  return -1
+}
+
+function upsertPosition_(sheet, pos) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1)
+  var lastRow = Math.max(sheet.getLastRow(), 1)
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
+  var keys = pos.keys || {}
+  var tickerKey = keys.ticker || 'Ticker'
+  var tickerCol = colIndex_(headers, tickerKey)
+  if (tickerCol < 0) tickerCol = 0
+
+  var foundRow = -1
+  if (lastRow >= 2) {
+    var tickers = sheet.getRange(2, tickerCol + 1, lastRow, tickerCol + 1).getValues()
+    var want = String(pos.ticker || '')
+      .trim()
+      .toUpperCase()
+    for (var r = 0; r < tickers.length; r++) {
+      if (String(tickers[r][0] || '').trim().toUpperCase() === want) {
+        foundRow = r + 2
+        break
+      }
+    }
+  }
+
+  if (foundRow < 0) {
+    if (pos.tipo === 'Venta') {
+      throw new Error('No hay posición abierta para vender ' + pos.ticker)
+    }
+    appendFields_(sheet, pos.seed || {})
+    return
+  }
+
+  var rowValues = sheet.getRange(foundRow, 1, foundRow, lastCol).getValues()[0]
+  function getByHeader(name) {
+    var idx = colIndex_(headers, name)
+    return idx >= 0 ? rowValues[idx] : ''
+  }
+  function setByHeader(name, value) {
+    var idx = colIndex_(headers, name)
+    if (idx >= 0) rowValues[idx] = value
+  }
+
+  var qty = parseSheetNumber_(getByHeader(keys.cantidad || 'Cantidad'))
+  if (!isFinite(qty)) qty = 0
+  var costeDiv = parseSheetNumber_(
+    getByHeader(keys.costeDivisa || 'Coste Total (Divisa Origen)'),
+  )
+  if (!isFinite(costeDiv)) costeDiv = 0
+  var costeEur = keys.costeEur
+    ? parseSheetNumber_(getByHeader(keys.costeEur))
+    : NaN
+  if (!isFinite(costeEur)) costeEur = 0
+
+  var nextQty = qty + Number(pos.deltaCantidad || 0)
+  if (nextQty < -1e-10) {
+    throw new Error('Cantidad insuficiente para vender ' + pos.ticker)
+  }
+  if (Math.abs(nextQty) < 1e-10) nextQty = 0
+
+  var nextCosteDiv
+  var nextCosteEur
+  if (pos.tipo === 'Compra') {
+    nextCosteDiv = costeDiv + Number(pos.deltaCosteDivisa || 0)
+    nextCosteEur = costeEur + Number(pos.deltaCosteEur || 0)
+  } else if (qty > 0) {
+    var ratio = nextQty / qty
+    nextCosteDiv = costeDiv * ratio
+    nextCosteEur = costeEur * ratio
+  } else {
+    nextCosteDiv = 0
+    nextCosteEur = 0
+  }
+
+  var avg =
+    nextQty > 0 ? nextCosteDiv / nextQty : Number(pos.precioUnitario || 0)
+
+  setByHeader(keys.cantidad || 'Cantidad', nextQty)
+  setByHeader(keys.precioMedio || 'Precio Medio Compra (Divisa)', avg)
+  if (keys.costeDivisa) setByHeader(keys.costeDivisa, nextCosteDiv)
+  if (keys.costeEur) setByHeader(keys.costeEur, formatMoney_(nextCosteEur))
+
+  var precioActual = parseSheetNumber_(
+    getByHeader(keys.precioActual || 'Precio Actual (Divisa Origen)'),
+  )
+  if (!isFinite(precioActual) || precioActual <= 0) {
+    precioActual = Number(pos.precioUnitario || avg)
+  }
+  var valorDiv = nextQty * precioActual
+  var fx = parseSheetNumber_(
+    getByHeader(keys.tipoCambioEur || 'Tipo Cambio Actual EUR'),
+  )
+  if (!isFinite(fx) || fx <= 0) fx = 1
+  var valorEur = valorDiv * fx
+  var gain = valorEur - nextCosteEur
+  var rent = nextCosteEur > 0 ? (gain / nextCosteEur) * 100 : 0
+
+  if (keys.valorDivisa) setByHeader(keys.valorDivisa, valorDiv)
+  if (keys.valorEur) setByHeader(keys.valorEur, formatMoney_(valorEur))
+  if (keys.gananciaEur) setByHeader(keys.gananciaEur, formatMoney_(gain))
+  if (keys.rentabilidad) {
+    setByHeader(
+      keys.rentabilidad,
+      rent.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) + '%',
+    )
+  }
+  if (keys.notas && nextQty <= 0) {
+    setByHeader(keys.notas, 'Posición cerrada')
+  }
+
+  sheet.getRange(foundRow, 1, foundRow, lastCol).setValues([rowValues])
 }
 
 function json_(obj) {

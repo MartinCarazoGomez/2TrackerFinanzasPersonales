@@ -1,19 +1,16 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { EvolutionChart } from '../components/EvolutionChart'
 import { RangeSlider } from '../components/RangeSlider'
 import { useMovimientos } from '../context/MovimientosContext'
 import { usePortfolio } from '../context/PortfolioContext'
+import { DisplayCurrencySelect } from '../components/DisplayCurrencySelect'
+import { usePreferences } from '../context/PreferencesContext'
 import { useTheme } from '../context/ThemeContext'
 import { useLiveQuotes, type LiveQuoteMap } from '../hooks/useLiveQuotes'
 import { usePatrimonioSheet } from '../hooks/usePatrimonioSheet'
-import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
+import { APP_NAME } from '../lib/appName'
 import { todayISO } from '../lib/format'
-import {
-  DISPLAY_CURRENCIES,
-  convertAmount,
-  getRates,
-  type DisplayCurrency,
-} from '../lib/fx'
+import { convertAmount } from '../lib/fx'
 import {
   buildPatrimonioModel,
   presetBounds,
@@ -32,23 +29,12 @@ import './Patrimonio.css'
 const GASTO_COLOR = '#be123c'
 const INGRESO_COLOR = '#15803d'
 
-function readDisplayCurrency(): DisplayCurrency {
-  try {
-    const stored = localStorage.getItem(`${APP_STORAGE_PREFIX}-display-currency`)
-    if (stored && (DISPLAY_CURRENCIES as readonly string[]).includes(stored)) {
-      return stored as DisplayCurrency
-    }
-  } catch {
-    /* ignore */
-  }
-  return 'EUR'
-}
-
 function marketValue(
   holding: Holding,
   quote: { price: number; currency: string } | undefined,
   display: string,
   rates: Record<string, number>,
+  ratesBase: string,
 ): number {
   if (holding.tipo === 'divisa') {
     return convertAmount(
@@ -56,13 +42,13 @@ function marketValue(
       holding.symbol.toUpperCase(),
       display,
       rates,
-      display,
+      ratesBase,
     )
   }
   const unit = quote?.price ?? holding.precioMedio
   if (unit == null || !Number.isFinite(unit)) return 0
   const from = (quote?.currency || holding.moneda || 'EUR').toUpperCase()
-  return convertAmount(holding.cantidad * unit, from, display, rates, display)
+  return convertAmount(holding.cantidad * unit, from, display, rates, ratesBase)
 }
 
 /** Primera cotización completa. Así el gráfico no tiembla con cada tick. */
@@ -88,44 +74,24 @@ function usePortfolioSnapshot(holdings: Holding[]): LiveQuoteMap {
 
 export function Patrimonio() {
   const { accent } = useTheme()
+  const {
+    currency: displayCurrency,
+    rates,
+    ratesBase,
+    formatDisplay: format,
+  } = usePreferences()
   const { movimientos, devengos } = useMovimientos()
   const { holdings } = usePortfolio()
   const sheet = usePatrimonioSheet()
   const snapshot = usePortfolioSnapshot(sheet.steps ? [] : holdings)
-  const [displayCurrency] = useState<DisplayCurrency>(readDisplayCurrency)
-  const [rates, setRates] = useState<Record<string, number>>({ EUR: 1 })
-
-  useEffect(() => {
-    let cancelled = false
-    const load = () => {
-      void getRates(displayCurrency).then((c) => {
-        if (!cancelled) setRates(c.rates)
-      })
-    }
-    load()
-    const id = window.setInterval(load, 60_000)
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-    }
-  }, [displayCurrency])
-
-  const format = useMemo(() => {
-    const fmt = new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: displayCurrency,
-      maximumFractionDigits: displayCurrency === 'JPY' ? 0 : 2,
-    })
-    return (n: number) => fmt.format(n)
-  }, [displayCurrency])
 
   const assets = useMemo(
     () =>
       holdings.map((h) => ({
         since: toLocalISODate(h.creadoEn) || '1970-01-01',
-        value: marketValue(h, snapshot[h.id], displayCurrency, rates),
+        value: marketValue(h, snapshot[h.id], displayCurrency, rates, ratesBase),
       })),
-    [holdings, snapshot, displayCurrency, rates],
+    [holdings, snapshot, displayCurrency, rates, ratesBase],
   )
 
   const model = useMemo(
@@ -135,9 +101,10 @@ export function Patrimonio() {
         assets,
         displayCurrency,
         rates,
+        ratesBase,
         sheet.steps,
       ),
-    [movimientos, assets, displayCurrency, rates, sheet.steps],
+    [movimientos, assets, displayCurrency, rates, ratesBase, sheet.steps],
   )
 
   const accrualModel = useMemo(
@@ -147,13 +114,13 @@ export function Patrimonio() {
           fecha: item.fecha,
           tipo: item.tipo,
           cantidad: item.cantidad,
-          currency: item.currency,
         })),
         [],
         displayCurrency,
         rates,
+        ratesBase,
       ),
-    [devengos, displayCurrency, rates],
+    [devengos, displayCurrency, rates, ratesBase],
   )
 
   const syncLabel =
@@ -167,22 +134,28 @@ export function Patrimonio() {
 
   return (
     <section className="page patrimonio">
-      <header className="page__header">
-        <p className="page__eyebrow">{APP_NAME}</p>
-        <h1>Patrimonio</h1>
-        <div className="movimientos__sync">
-          <span className={`movimientos__sync-status is-${sheet.status}`}>
-            {syncLabel}
-          </span>
-          <button
-            type="button"
-            className="movimientos__sync-btn"
-            onClick={() => void sheet.refresh()}
-            disabled={sheet.status === 'loading'}
-          >
-            Actualizar
-          </button>
+      <header className="patrimonio__header">
+        <div className="patrimonio__header-text">
+          <p className="page__eyebrow">{APP_NAME}</p>
+          <h1>Patrimonio</h1>
+          <div className="movimientos__sync">
+            <span className={`movimientos__sync-status is-${sheet.status}`}>
+              {syncLabel}
+            </span>
+            <button
+              type="button"
+              className="movimientos__sync-btn"
+              onClick={() => void sheet.refresh()}
+              disabled={sheet.status === 'loading'}
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
+        <DisplayCurrencySelect
+          id="patrimonio-display-currency"
+          className="display-fx--stretch"
+        />
       </header>
 
       <FlowCard model={model} accrual={accrualModel} format={format} />

@@ -5,7 +5,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { formatMoney } from '../lib/format'
+import { createPortal } from 'react-dom'
+import { usePreferences } from '../context/PreferencesContext'
 import { sumByTipo, type MonthGroup } from '../lib/groupByPeriod'
 import './PeriodList.css'
 
@@ -35,8 +36,13 @@ export function PeriodList<T extends MoneyItem>({
   renderItem,
   onVisibleMonth,
 }: Props<T>) {
+  const { formatEur } = usePreferences()
   /** Claves de mes colapsadas (YYYY-MM). */
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  /** Claves de semana colapsadas. */
+  const [collapsedWeeks, setCollapsedWeeks] = useState<Set<string>>(
+    () => new Set(),
+  )
   const [activeYear, setActiveYear] = useState<number | null>(null)
 
   const years = useMemo(() => {
@@ -69,8 +75,40 @@ export function PeriodList<T extends MoneyItem>({
     onVisibleMonth?.(visibleMonth)
   }, [onVisibleMonth, visibleMonth])
 
+  // Marca el año visible al hacer scroll (útil en iPhone con rail fijo).
+  useEffect(() => {
+    if (years.length === 0) return
+    const nodes = years
+      .map((year) => document.getElementById(`period-year-${year}`))
+      .filter((n): n is HTMLElement => Boolean(n))
+    if (nodes.length === 0) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (!visible?.target.id.startsWith('period-year-')) return
+        const y = Number(visible.target.id.replace('period-year-', ''))
+        if (Number.isFinite(y)) setActiveYear(y)
+      },
+      { root: null, rootMargin: '-20% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] },
+    )
+    for (const node of nodes) observer.observe(node)
+    return () => observer.disconnect()
+  }, [years, months.length])
+
   const toggleMonth = useCallback((key: string) => {
     setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const toggleWeek = useCallback((key: string) => {
+    setCollapsedWeeks((prev) => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key)
       else next.add(key)
@@ -102,6 +140,30 @@ export function PeriodList<T extends MoneyItem>({
   )
 
   if (months.length === 0) return null
+
+  const rail =
+    years.length > 0
+      ? createPortal(
+          <nav className="year-rail" aria-label="Ir a año">
+            {years.map((year) => (
+              <button
+                key={year}
+                type="button"
+                className={`year-rail__btn${activeYear === year ? ' is-active' : ''}`}
+                aria-expanded={
+                  !(monthsByYear.get(year) ?? []).every((month) =>
+                    collapsed.has(month.key),
+                  )
+                }
+                onClick={() => goToYear(year)}
+              >
+                {year}
+              </button>
+            ))}
+          </nav>,
+          document.body,
+        )
+      : null
 
   return (
     <div className="period-shell">
@@ -140,29 +202,59 @@ export function PeriodList<T extends MoneyItem>({
                       </span>
                       <span className="period-month__flows">
                         <span className="period-month__flow is-pos">
-                          {formatMoney(flows.ingresos)}
+                          {formatEur(flows.ingresos)}
                         </span>
                         <span className="period-month__flow is-neg">
-                          {formatMoney(flows.gastos)}
+                          {formatEur(flows.gastos)}
                         </span>
                       </span>
                     </button>
 
                     {!isCollapsed
-                      ? month.weeks.map((week) => (
-                          <div key={week.key} className="period-week">
-                            <h3 className="period-week__header">
-                              Semana {week.label}
-                            </h3>
-                            <div className="mov-list" role="list">
-                              {week.items.map((item) => (
-                                <div key={item.id} role="listitem">
-                                  {renderItem(item)}
+                      ? month.weeks.map((week) => {
+                          const weekCollapsed = collapsedWeeks.has(week.key)
+                          const weekFlows = sumByTipo(week.items)
+                          return (
+                            <div
+                              key={week.key}
+                              className={`period-week${weekCollapsed ? ' is-collapsed' : ''}`}
+                            >
+                              <button
+                                type="button"
+                                className="period-week__header"
+                                aria-expanded={!weekCollapsed}
+                                onClick={() => toggleWeek(week.key)}
+                              >
+                                <span className="period-week__title">
+                                  <span
+                                    className="period-week__chevron"
+                                    aria-hidden="true"
+                                  >
+                                    {weekCollapsed ? '▸' : '▾'}
+                                  </span>
+                                  Semana {week.label}
+                                </span>
+                                <span className="period-week__flows">
+                                  <span className="period-week__flow is-pos">
+                                    {formatEur(weekFlows.ingresos)}
+                                  </span>
+                                  <span className="period-week__flow is-neg">
+                                    {formatEur(weekFlows.gastos)}
+                                  </span>
+                                </span>
+                              </button>
+                              {!weekCollapsed ? (
+                                <div className="mov-list" role="list">
+                                  {week.items.map((item) => (
+                                    <div key={item.id} role="listitem">
+                                      {renderItem(item)}
+                                    </div>
+                                  ))}
                                 </div>
-                              ))}
+                              ) : null}
                             </div>
-                          </div>
-                        ))
+                          )
+                        })
                       : null}
                   </section>
                 )
@@ -172,25 +264,7 @@ export function PeriodList<T extends MoneyItem>({
         })}
       </div>
 
-      {years.length > 0 ? (
-        <nav className="year-rail" aria-label="Ir a año">
-          {years.map((year) => (
-            <button
-              key={year}
-              type="button"
-              className={`year-rail__btn${activeYear === year ? ' is-active' : ''}`}
-              aria-expanded={
-                !(monthsByYear.get(year) ?? []).every((month) =>
-                  collapsed.has(month.key),
-                )
-              }
-              onClick={() => goToYear(year)}
-            >
-              {year}
-            </button>
-          ))}
-        </nav>
-      ) : null}
+      {rail}
     </div>
   )
 }

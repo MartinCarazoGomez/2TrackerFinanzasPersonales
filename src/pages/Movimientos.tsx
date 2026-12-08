@@ -4,8 +4,8 @@ import { MovimientoRow } from '../components/MovimientoRow'
 import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { APP_NAME } from '../lib/appName'
-import { formatMoney } from '../lib/format'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import './Movimientos.css'
 
@@ -20,6 +20,7 @@ export function Movimientos() {
     writeError,
     refreshFromSheets,
   } = useMovimientos()
+  const { formatEur } = usePreferences()
   const [modalOpen, setModalOpen] = useState(false)
 
   const grouped = useMemo(
@@ -97,11 +98,11 @@ export function Movimientos() {
       <div className="summary">
         <div className="summary__card summary__card--ingreso">
           <span className="summary__label">Ingresos</span>
-          <strong className="summary__value">{formatMoney(totalIngresos)}</strong>
+          <strong className="summary__value">{formatEur(totalIngresos)}</strong>
         </div>
         <div className="summary__card summary__card--gasto">
           <span className="summary__label">Gastos</span>
-          <strong className="summary__value">{formatMoney(totalGastos)}</strong>
+          <strong className="summary__value">{formatEur(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
           <span>Balance{shown ? ` · ${shown.label}` : ''}</span>
@@ -110,7 +111,7 @@ export function Movimientos() {
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
             }
           >
-            {formatMoney(balance)}
+            {formatEur(balance)}
           </strong>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { marketForTicker } from '../data/priceHistory'
 import type { ActivoTipo } from '../types/portfolio'
 
@@ -8,8 +8,71 @@ const COIN_LOGOS: Record<string, string> = {
   SOL: 'https://assets.coingecko.com/coins/images/4128/small/solana.png',
 }
 
-function candidates(symbol: string, tipo: ActivoTipo): string[] {
+type BrandLogo = {
+  test: (name: string, symbol: string) => boolean
+  urls: string[]
+}
+
+function favicon(domain: string): string {
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`
+}
+
+function clearbit(domain: string): string {
+  return `https://logo.clearbit.com/${domain}`
+}
+
+/** Cuentas de efectivo / bancos (tipo divisa en Portfolio). */
+const CASH_BRANDS: BrandLogo[] = [
+  {
+    test: (name) => /trade\s*republic/i.test(name),
+    urls: [clearbit('traderepublic.com'), favicon('traderepublic.com')],
+  },
+  {
+    test: (name) => /revolut/i.test(name),
+    urls: [clearbit('revolut.com'), favicon('revolut.com')],
+  },
+  {
+    test: (name, symbol) =>
+      /\byums\b/i.test(name) ||
+      /the\s*fork|la\s*fourchette/i.test(name) ||
+      symbol.toUpperCase() === 'YUMS',
+    urls: [
+      clearbit('thefork.com'),
+      favicon('thefork.es'),
+      favicon('thefork.com'),
+    ],
+  },
+  {
+    test: (name) => /\bcash\b|efectivo/i.test(name),
+    urls: [`${import.meta.env.BASE_URL}logos/cash.svg`],
+  },
+]
+
+function cashBrandUrls(name: string, symbol: string): string[] {
+  for (const brand of CASH_BRANDS) {
+    if (brand.test(name, symbol)) return brand.urls
+  }
+  return []
+}
+
+function candidates(symbol: string, tipo: ActivoTipo, name: string): string[] {
   const upper = symbol.trim().toUpperCase()
+
+  if (tipo === 'divisa') {
+    const brand = cashBrandUrls(name, symbol)
+    if (brand.length > 0) return brand
+    // Otras cuentas cash: intenta logo por nombre de dominio aproximado.
+    const slug = name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[^a-z0-9]+/g, '')
+    if (slug.length >= 3) {
+      return [favicon(`${slug}.com`), clearbit(`${slug}.com`)]
+    }
+    return []
+  }
+
   if (tipo === 'crypto' || COIN_LOGOS[upper]) {
     return COIN_LOGOS[upper] ? [COIN_LOGOS[upper]] : []
   }
@@ -48,12 +111,20 @@ export function HoldingLogo({
   tipo: ActivoTipo
   name: string
 }) {
-  const urls = candidates(symbol, tipo)
+  const urls = useMemo(() => candidates(symbol, tipo, name), [symbol, tipo, name])
   const [index, setIndex] = useState(0)
+  useEffect(() => {
+    setIndex(0)
+  }, [symbol, tipo, name])
+
   if (index >= urls.length) {
+    const cashFallback = tipo === 'divisa' && /\bcash\b|efectivo/i.test(name)
     return (
-      <span className="holding-logo holding-logo--fallback" aria-hidden="true">
-        {initials(name, symbol)}
+      <span
+        className={`holding-logo holding-logo--fallback${cashFallback ? ' holding-logo--cash' : ''}`}
+        aria-hidden="true"
+      >
+        {cashFallback ? '💵' : initials(name, symbol)}
       </span>
     )
   }
@@ -62,6 +133,8 @@ export function HoldingLogo({
       className="holding-logo"
       src={urls[index]}
       alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
       onError={() => setIndex((current) => current + 1)}
     />
   )

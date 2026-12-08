@@ -42,8 +42,8 @@ export type PatrimonioModel = {
 type FlowMovement = {
   fecha: string
   tipo: 'ingreso' | 'gasto'
+  /** Importe en euros. */
   cantidad: number
-  currency?: string
 }
 
 type Granularity = 'day' | 'week' | 'month' | 'year'
@@ -159,6 +159,7 @@ export function buildPatrimonioModel(
   assets: { since: string; value: number }[],
   display: string,
   rates: Record<string, number>,
+  ratesBase: string,
   sheetSteps: Step[] | null = null,
 ): PatrimonioModel {
   const gastos: { fecha: string; amount: number }[] = []
@@ -175,7 +176,7 @@ export function buildPatrimonioModel(
   for (const m of movimientos) {
     note(m.fecha)
     if (!isISODate(m.fecha)) continue
-    const amount = toDisplay(Math.abs(m.cantidad), m.currency, display, rates)
+    const amount = toDisplay(Math.abs(m.cantidad), 'EUR', display, rates, ratesBase)
     if (!Number.isFinite(amount)) continue
     if (m.tipo === 'ingreso') {
       ingresos.push({ fecha: m.fecha, amount })
@@ -202,7 +203,13 @@ export function buildPatrimonioModel(
     gastos,
     ingresos,
     cashSteps: cumulate(cashByDate),
-    portfolioSteps: fromSheet ? sheetSteps : cumulate(portByDate),
+    portfolioSteps:
+      fromSheet && sheetSteps
+        ? sheetSteps.map((step) => ({
+            date: step.date,
+            value: toDisplay(step.value, 'EUR', display, rates, ratesBase),
+          }))
+        : cumulate(portByDate),
     portfolioFromSheet: fromSheet,
   }
 }
@@ -227,9 +234,10 @@ function toDisplay(
   currency: string | undefined,
   display: string,
   rates: Record<string, number>,
+  ratesBase: string,
 ): number {
   const from = (currency || 'EUR').toUpperCase()
-  return convertAmount(amount, from, display, rates, display)
+  return convertAmount(amount, from, display, rates, ratesBase)
 }
 
 function cumulate(byDate: Map<string, number>): Step[] {

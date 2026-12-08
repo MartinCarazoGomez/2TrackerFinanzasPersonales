@@ -158,6 +158,16 @@
   color: var(--accent);
 }
 
+.modal-form__error {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, #be123c 12%, var(--surface));
+  color: #9f1239;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .modal-submit {
   margin-top: 0.25rem;
   border: 0;
@@ -169,7 +179,12 @@
   cursor: pointer;
 }
 
-.modal-submit:hover {
+.modal-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.modal-submit:hover:not(:disabled) {
   filter: brightness(0.95);
 }
 

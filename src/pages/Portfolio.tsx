@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AddActivoModal, type ActivoTradeSave } from '../components/AddActivoModal'
+import { DisplayCurrencySelect } from '../components/DisplayCurrencySelect'
 import { HoldingLogo } from '../components/HoldingLogo'
 import { usePortfolio } from '../context/PortfolioContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -30,7 +31,7 @@ type PortfolioFilter =
   | 'cripto'
 
 const KIND_FILTERS: { id: PortfolioFilter; label: string }[] = [
-  { id: 'acciones', label: 'Solo acciones' },
+  { id: 'acciones', label: 'Solo single stocks' },
   { id: 'fondos', label: 'Solo fondos' },
   { id: 'private', label: 'Solo private markets' },
   { id: 'cripto', label: 'Solo criptomonedas' },
@@ -40,7 +41,7 @@ const FILTER_LABELS: Record<PortfolioFilter, string> = {
   todo: 'Todo',
   cash: 'Cash',
   volatiles: 'Volátiles',
-  acciones: 'Acciones',
+  acciones: 'Single stocks',
   fondos: 'Fondos',
   private: 'Private Markets',
   cripto: 'Cripto',
@@ -167,6 +168,7 @@ export function Portfolio() {
     rates,
     ratesBase,
     formatDisplay,
+    formatEur,
     hideAmounts,
     showCents,
   } = usePreferences()
@@ -298,6 +300,10 @@ export function Portfolio() {
             </button>
           </div>
         </div>
+        <DisplayCurrencySelect
+          id="portfolio-display-currency"
+          className="display-fx--stretch"
+        />
       </header>
 
       <div className="portfolio__filters" role="tablist" aria-label="Vista">
@@ -476,12 +482,16 @@ export function Portfolio() {
                                 {moneyText(valorOrigen, h.moneda)}
                               </span>
                               <span className="holding-card__euro">
-                                {moneyText(valorEur, 'EUR')}
+                                {valorEur == null ? '—' : formatEur(valorEur)}
                               </span>
                             </span>
                           </div>
-                          <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
-                          <span className="holding-card__unit">{unitWord(h)}</span>
+                          <span className="holding-card__qtyline">
+                            <span className="holding-card__qty">
+                              {formatQty(h.cantidad, h.symbol)}
+                            </span>{' '}
+                            <span className="holding-card__unit">{unitWord(h)}</span>
+                          </span>
                         </div>
                       </Link>
                       <div className="holding-card__side">

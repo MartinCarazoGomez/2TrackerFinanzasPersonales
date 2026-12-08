@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { SiNoToggle } from '../components/SiNoToggle'
 import { useMovimientos } from '../context/MovimientosContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
@@ -18,6 +19,7 @@ export function MovimientoDetalle() {
     updatePersona,
     removeMovimiento,
   } = useMovimientos()
+  const { formatEur, hideAmounts, showCents } = usePreferences()
   const [nombre, setNombre] = useState('')
 
   const movimiento = id ? getMovimiento(id) : undefined
@@ -79,7 +81,7 @@ export function MovimientoDetalle() {
             }
           >
             {isGasto ? '−' : '+'}
-            {formatMoney(movimiento.cantidad)}
+            {formatEur(movimiento.cantidad)}
           </h1>
           {line ? <p className="detalle__line">{line}</p> : null}
           <p className="detalle__meta">
@@ -87,13 +89,17 @@ export function MovimientoDetalle() {
             <time dateTime={movimiento.fecha}>
               {formatFecha(movimiento.fecha)}
             </time>
-            {movimiento.currency && movimiento.currency !== 'EUR'
+            {!hideAmounts && movimiento.currency && movimiento.currency !== 'EUR'
               ? ` · ${movimiento.currency}`
               : null}
-            {movimiento.originalAmount != null &&
+            {!hideAmounts &&
+            movimiento.originalAmount != null &&
             movimiento.currency &&
             movimiento.currency !== 'EUR'
-              ? ` (${movimiento.originalAmount.toLocaleString('es-ES')} ${movimiento.currency})`
+              ? ` (${formatMoney(movimiento.originalAmount, {
+                  currency: movimiento.currency,
+                  cents: showCents,
+                })})`
               : null}
           </p>
           {movimiento.spreadOverTime &&

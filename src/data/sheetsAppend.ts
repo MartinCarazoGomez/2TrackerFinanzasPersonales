@@ -102,7 +102,8 @@ export function movimientoToSheetFields(
     QUE_BY_CATEGORIA[m.categoria] ||
     SHEETS_CONFIG.movimientos.fallbackCategory
   const persona = m.categoryGroup || 'Yo mismo'
-  const merchant = m.merchant || m.nota || ''
+  // Nota del modal → Detalle. Comercio solo si viene explícito.
+  const merchant = m.merchant || ''
   const detail = m.detail || m.nota || ''
   const currency = (m.currency || 'EUR').toUpperCase()
   const fechaPago = toSheetDate(m.fecha)
@@ -168,6 +169,9 @@ export async function appendMovimientoToSheets(
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         token,
+        action: 'append',
+        spreadsheetId: SHEETS_CONFIG.spreadsheetId,
+        gid: SHEETS_CONFIG.movimientos.gid,
         fields: movimientoToSheetFields(input),
       }),
     })

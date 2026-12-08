@@ -17,7 +17,7 @@ type Props = {
     categoria: Categoria
     fecha: string
     nota?: string
-  }) => void
+  }) => boolean | void | Promise<boolean | void>
 }
 
 export function AddMovimientoModal({ open, onClose, onSave }: Props) {
@@ -28,6 +28,8 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
   const [categoria, setCategoria] = useState<Categoria>('alimento')
   const [fecha, setFecha] = useState(todayISO)
   const [nota, setNota] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const categorias = categoriasPara(tipo)
 
@@ -38,6 +40,8 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
     setCategoria('alimento')
     setFecha(todayISO())
     setNota('')
+    setSaving(false)
+    setError(null)
   }, [open])
 
   useEffect(() => {
@@ -48,27 +52,41 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !saving) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open, onClose, saving])
 
   if (!open) return null
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const value = Number(cantidad.replace(',', '.'))
     if (!Number.isFinite(value) || value <= 0) return
 
-    onSave({
-      tipo,
-      cantidad: value,
-      categoria,
-      fecha,
-      nota: nota.trim() || undefined,
-    })
-    onClose()
+    setSaving(true)
+    setError(null)
+    try {
+      const ok = await onSave({
+        tipo,
+        cantidad: value,
+        categoria,
+        fecha,
+        nota: nota.trim() || undefined,
+      })
+      if (ok === false) {
+        setError('No se pudo guardar el movimiento en Sheets.')
+        return
+      }
+      onClose()
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'No se pudo guardar el movimiento',
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -77,7 +95,9 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
         type="button"
         className="modal-backdrop"
         aria-label="Cerrar"
-        onClick={onClose}
+        onClick={() => {
+          if (!saving) onClose()
+        }}
       />
       <div
         className="modal-panel"
@@ -87,17 +107,23 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
       >
         <header className="modal-panel__header">
           <h2 id={titleId}>Nuevo movimiento</h2>
-          <button type="button" className="modal-close" onClick={onClose}>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={saving}
+          >
             ×
           </button>
         </header>
 
-        <form className="modal-form" onSubmit={handleSubmit}>
+        <form className="modal-form" onSubmit={(e) => void handleSubmit(e)}>
           <div className="tipo-toggle" role="group" aria-label="Tipo">
             <button
               type="button"
               className={`tipo-toggle__btn${tipo === 'gasto' ? ' is-active is-gasto' : ''}`}
               onClick={() => setTipo('gasto')}
+              disabled={saving}
             >
               Gasto
             </button>
@@ -105,6 +131,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
               type="button"
               className={`tipo-toggle__btn${tipo === 'ingreso' ? ' is-active is-ingreso' : ''}`}
               onClick={() => setTipo('ingreso')}
+              disabled={saving}
             >
               Ingreso
             </button>
@@ -122,6 +149,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
               placeholder="0,00"
               value={cantidad}
               onChange={(e) => setCantidad(e.target.value)}
+              disabled={saving}
             />
           </label>
 
@@ -138,6 +166,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
                     className={`cat-chip${selected ? ' is-selected' : ''}`}
                     aria-pressed={selected}
                     onClick={() => setCategoria(cat.id as Categoria)}
+                    disabled={saving}
                   >
                     <Icon />
                     <span>{cat.label}</span>
@@ -154,6 +183,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
               required
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
+              disabled={saving}
             />
           </label>
 
@@ -165,11 +195,18 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
               placeholder="Ej. café con Ana"
               value={nota}
               onChange={(e) => setNota(e.target.value)}
+              disabled={saving}
             />
           </label>
 
-          <button type="submit" className="modal-submit">
-            Guardar
+          {error ? (
+            <p className="modal-form__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <button type="submit" className="modal-submit" disabled={saving}>
+            {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </form>
       </div>

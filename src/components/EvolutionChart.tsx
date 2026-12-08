@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { HIDDEN_MONEY } from '../lib/format'
 import type { SeriesPoint } from '../lib/patrimonioSeries'
 import './EvolutionChart.css'
 
@@ -85,6 +86,8 @@ export function EvolutionChart({
   const plotW = VB_W - PAD_L - PAD_R
   const plotH = VB_H - PAD_T - PAD_B
   const span = max - min || 1
+  const scaleHidden =
+    formatValue(1) === HIDDEN_MONEY && formatValue(2) === HIDDEN_MONEY
 
   const yOf = (v: number) => PAD_T + (1 - (v - min) / span) * plotH
   const xOf = (i: number) => {
@@ -321,7 +324,7 @@ export function EvolutionChart({
         ) : null}
 
         <AxisText x={PAD_L} y={Math.max(12, PAD_T - 4)} anchor="start">
-          {formatAxis(max)}
+          {scaleHidden ? HIDDEN_MONEY : formatAxis(max)}
         </AxisText>
         {min === 0 ? (
           <AxisText x={PAD_L} y={PAD_T + plotH + 12} anchor="start">
@@ -329,7 +332,7 @@ export function EvolutionChart({
           </AxisText>
         ) : (
           <AxisText x={PAD_L} y={PAD_T + plotH - 6} anchor="start">
-            {formatAxis(min)}
+            {scaleHidden ? HIDDEN_MONEY : formatAxis(min)}
           </AxisText>
         )}
 

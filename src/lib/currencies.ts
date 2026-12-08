@@ -14,7 +14,7 @@ const EXCLUDED = new Set([
   'XUA',
 ])
 
-/** Atajos en Ajustes. El buscador cubre el resto de códigos ISO. */
+/** Respaldo si el navegador no lista las divisas ISO. */
 export const POPULAR_CURRENCIES = [
   'EUR',
   'USD',

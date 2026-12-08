@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
-import { formatFecha, formatMoney } from '../lib/format'
+import { formatFecha } from '../lib/format'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import type { Devengo } from '../types/movimientos'
@@ -15,12 +16,16 @@ import './Devengados.css'
 export function Devengados() {
   const { devengos, syncStatus, lastSyncedAt, refreshFromSheets } =
     useMovimientos()
+  const { formatEur } = usePreferences()
 
   const spreadCount = useMemo(
     () => devengos.filter((item) => item.fromSpread).length,
     [devengos],
   )
-  const grouped = useMemo(() => groupByMonthAndWeek(devengos), [devengos])
+  const grouped = useMemo(
+    () => groupByMonthAndWeek(devengos),
+    [devengos],
+  )
   const [visible, setVisible] = useState<VisibleMonth | null>(null)
   const onVisibleMonth = useCallback((month: VisibleMonth | null) => {
     setVisible(month)
@@ -78,12 +83,12 @@ export function Devengados() {
         <div className="summary__card summary__card--ingreso">
           <span className="summary__label">Ingresos asig.</span>
           <strong className="summary__value">
-            {formatMoney(totalIngresos)}
+            {formatEur(totalIngresos)}
           </strong>
         </div>
         <div className="summary__card summary__card--gasto">
           <span className="summary__label">Gastos asig.</span>
-          <strong className="summary__value">{formatMoney(totalGastos)}</strong>
+          <strong className="summary__value">{formatEur(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
           <span>
@@ -94,7 +99,7 @@ export function Devengados() {
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
             }
           >
-            {formatMoney(balance)}
+            {formatEur(balance)}
           </strong>
         </div>
       </div>
@@ -119,6 +124,7 @@ export function Devengados() {
 }
 
 function DevengoRow({ d }: { d: Devengo }) {
+  const { formatEur } = usePreferences()
   const meta = getCategoriaMeta(d.tipo, d.categoria)
   const Icon = resolveMovimientoIcon({
     tipo: d.tipo,
@@ -156,7 +162,7 @@ function DevengoRow({ d }: { d: Devengo }) {
       <div className="mov-row__body">
         <span className="mov-row__amount">
           {d.tipo === 'ingreso' ? '+' : '−'}
-          {formatMoney(d.cantidad)}
+          {formatEur(d.cantidad)}
         </span>
         <span className="mov-row__detail">{line}</span>
       </div>

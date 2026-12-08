@@ -11,12 +11,10 @@ import { APP_STORAGE_PREFIX } from '../lib/appName'
 import { isCurrencyCode } from '../lib/currencies'
 import { HIDDEN_MONEY, formatMoney } from '../lib/format'
 import { convertAmount, getRates, ratesCover } from '../lib/fx'
-import type { WeekStart } from '../lib/groupByPeriod'
 
 const CURRENCY_KEY = `${APP_STORAGE_PREFIX}-display-currency`
 const CENTS_KEY = `${APP_STORAGE_PREFIX}-show-cents`
 const HIDE_KEY = `${APP_STORAGE_PREFIX}-hide-amounts`
-const WEEK_KEY = `${APP_STORAGE_PREFIX}-week-start`
 
 type PreferencesContextValue = {
   currency: string
@@ -25,8 +23,6 @@ type PreferencesContextValue = {
   setShowCents: (value: boolean) => void
   hideAmounts: boolean
   setHideAmounts: (value: boolean) => void
-  weekStartsOn: WeekStart
-  setWeekStartsOn: (value: WeekStart) => void
   rates: Record<string, number>
   ratesBase: string
   /** El cambio de esta divisa ya ha respondido y sirve para convertir euros. */
@@ -62,14 +58,6 @@ function readBool(key: string, fallback: boolean): boolean {
   return fallback
 }
 
-function readWeekStart(): WeekStart {
-  try {
-    return localStorage.getItem(WEEK_KEY) === 'sunday' ? 'sunday' : 'monday'
-  } catch {
-    return 'monday'
-  }
-}
-
 function write(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
@@ -82,7 +70,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState(readCurrency)
   const [showCents, setShowCentsState] = useState(() => readBool(CENTS_KEY, true))
   const [hideAmounts, setHideAmountsState] = useState(() => readBool(HIDE_KEY, false))
-  const [weekStartsOn, setWeekStartsOnState] = useState<WeekStart>(readWeekStart)
   const [fx, setFx] = useState(() => {
     const initial = readCurrency()
     return {
@@ -126,11 +113,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     write(HIDE_KEY, value ? '1' : '0')
   }, [])
 
-  const setWeekStartsOn = useCallback((value: WeekStart) => {
-    setWeekStartsOnState(value)
-    write(WEEK_KEY, value)
-  }, [])
-
   const formatDisplay = useCallback(
     (amount: number) => {
       if (hideAmounts) return HIDDEN_MONEY
@@ -159,8 +141,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setShowCents,
       hideAmounts,
       setHideAmounts,
-      weekStartsOn,
-      setWeekStartsOn,
       rates: fx.rates,
       ratesBase: fx.base,
       ratesReady,
@@ -180,9 +160,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setCurrency,
       setHideAmounts,
       setShowCents,
-      setWeekStartsOn,
       showCents,
-      weekStartsOn,
     ],
   )
 

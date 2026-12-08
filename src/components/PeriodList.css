@@ -3,16 +3,12 @@
   width: 100%;
 }
 
-@media (max-width: 900px) {
-  .period-shell {
-    padding-right: 3.6rem;
-  }
-}
-
 .period-list {
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
+  /* El rail flota encima: no reservar columna que recorte filas. */
+  width: 100%;
 }
 
 .period-year {
@@ -110,37 +106,106 @@
   margin-bottom: 0;
 }
 
+.period-week.is-collapsed {
+  margin-bottom: 0.55rem;
+}
+
 .period-week__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  width: 100%;
   margin: 0 0 0.45rem;
-  padding-left: 0.15rem;
+  padding: 0.2rem 0.15rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.period-week.is-collapsed .period-week__header {
+  margin-bottom: 0;
+}
+
+.period-week__header:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.period-week__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.period-week__chevron {
+  flex-shrink: 0;
+  width: 0.7rem;
+  font-size: 0.72rem;
+  line-height: 1;
   color: var(--muted);
 }
 
+.period-week__flows {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.period-week__flow.is-pos {
+  color: #15803d;
+}
+
+.period-week__flow.is-neg {
+  color: #be123c;
+}
+
+/*
+ * Portal a document.body: en iPhone overflow-x:clip / isolation del layout
+ * recortaba position:fixed y “comía” la lista. El rail va encima, sin padding
+ * que estreche las entradas.
+ */
 .year-rail {
   position: fixed;
   top: 50%;
-  right: max(0.35rem, env(safe-area-inset-right));
-  z-index: 35;
+  right: max(0.2rem, env(safe-area-inset-right, 0px));
+  z-index: 60;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.2rem;
-  padding: 0.35rem 0.2rem;
+  gap: 0.15rem;
+  padding: 0.3rem 0.15rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  box-shadow: 0 8px 24px color-mix(in srgb, #000 10%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  box-shadow: 0 6px 20px color-mix(in srgb, #000 8%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transform: translateY(-50%);
-  max-height: min(52vh, 22rem);
+  max-height: min(48vh, 20rem);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  /* Evita que el rail capture gestos de scroll de la página al rozarlo. */
+  touch-action: manipulation;
 }
 
 .year-rail__btn {
@@ -149,22 +214,32 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  padding: 0.4rem 0.45rem;
+  padding: 0.38rem 0.4rem;
   border-radius: 999px;
   cursor: pointer;
   line-height: 1;
+  writing-mode: horizontal-tb;
 }
 
 .year-rail__btn.is-active,
 .year-rail__btn:hover {
   color: var(--text);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .year-rail__btn:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 1px;
+}
+
+@media (min-width: 901px) {
+  .year-rail {
+    right: max(
+      0.75rem,
+      calc((100vw - min(720px, 100%)) / 2 - 2.6rem)
+    );
+  }
 }

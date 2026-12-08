@@ -200,15 +200,21 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
 
       const result = await appendMovimientoToSheets(nuevo)
       if (!result.ok) {
+        if (result.skipped) {
+          // Sin Apps Script: se queda el apunte local.
+          setWriteStatus('idle')
+          setWriteError(null)
+          return true
+        }
         setWriteStatus('error')
         setWriteError(result.error)
         return false
       }
 
       setWriteStatus('ok')
-      // Quita el apunte local temporal y recarga la fila real de Sheets
-      setMovimientos((prev) => prev.filter((m) => m.id !== nuevo.id))
+      // Recarga primero; solo entonces quita el temporal (evita parpadeo vacío).
       await refreshFromSheets()
+      setMovimientos((prev) => prev.filter((m) => m.id !== nuevo.id))
       return true
     },
     [refreshFromSheets],

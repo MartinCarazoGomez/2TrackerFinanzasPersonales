@@ -1,4 +1,6 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { CurrencyPicker } from '../components/CurrencyPicker'
+import { usePreferences } from '../context/PreferencesContext'
 import { ACCENT_PRESETS, useTheme } from '../context/ThemeContext'
 import {
   getSheetsAppendConfig,
@@ -11,6 +13,16 @@ import './Ajustes.css'
 
 export function Ajustes() {
   const { accent, setAccent } = useTheme()
+  const {
+    currency,
+    setCurrency,
+    showCents,
+    setShowCents,
+    hideAmounts,
+    setHideAmounts,
+    ratesReady,
+    ratesPending,
+  } = usePreferences()
   const initial = useMemo(() => getSheetsAppendConfig(), [])
   const [appendUrl, setAppendUrl] = useState(initial.url)
   const [appendToken, setAppendToken] = useState(initial.token)
@@ -43,24 +55,39 @@ export function Ajustes() {
       <header className="page__header">
         <p className="page__eyebrow">{APP_NAME}</p>
         <h1>Ajustes</h1>
-        <p className="page__lead">
-          Personaliza el color y la escritura en Google Sheets.
-        </p>
       </header>
 
       <div className="settings-block">
-        <h2 className="settings-block__title">Versión de la app</h2>
-        <p className="settings-block__help">
-          El móvil a veces conserva la página anterior. Este botón pide el
-          HTML nuevo al servidor y recarga esa versión.
-        </p>
-        <button
-          type="button"
-          className="settings-btn settings-btn--primary"
-          onClick={() => void hardRefresh()}
-        >
-          Actualizar la app
-        </button>
+        <h2 className="settings-block__title">Divisa de preferencia</h2>
+        <CurrencyPicker value={currency} onChange={setCurrency} />
+        {!ratesPending && !ratesReady ? (
+          <p className="settings-block__help">
+            Esta divisa no tiene cotización ahora. Los euros se quedan sin
+            convertir.
+          </p>
+        ) : null}
+      </div>
+
+      <div className="settings-block">
+        <h2 className="settings-block__title">Presentación</h2>
+
+        <div className="settings-row">
+          <div className="settings-row__copy">
+            <h3>Céntimos</h3>
+          </div>
+          <YesNo label="Mostrar céntimos" value={showCents} onChange={setShowCents} />
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row__copy">
+            <h3>Ocultar importes</h3>
+          </div>
+          <YesNo
+            label="Ocultar importes"
+            value={hideAmounts}
+            onChange={setHideAmounts}
+          />
+        </div>
       </div>
 
       <div className="settings-block">
@@ -88,20 +115,34 @@ export function Ajustes() {
       </div>
 
       <div className="settings-block">
+        <h2 className="settings-block__title">Versión de la app</h2>
+        <button
+          type="button"
+          className="settings-btn settings-btn--primary"
+          onClick={() => void hardRefresh()}
+        >
+          Actualizar la app
+        </button>
+      </div>
+
+      <div className="settings-block">
         <h2 className="settings-block__title">Escritura en Sheets</h2>
         <p className="settings-block__help">
-          Para que el botón + añada una fila a la hoja, despliega el script{' '}
-          <code>scripts/sheets-append.gs</code> como aplicación web en tu Sheet
-          y pega aquí la URL <code>/exec</code> y el mismo token.
+          Para gastos y para compra/venta de activos, despliega{' '}
+          <code>scripts/sheets-append.gs</code> como aplicación web (misma cuenta
+          con acceso a la hoja de gastos y a la de patrimonio) y pega aquí la URL{' '}
+          <code>/exec</code> y el token. Si ya lo tenías, vuelve a pegar el script
+          y crea una <strong>nueva versión</strong> de la implementación.
         </p>
         <ol className="settings-steps">
           <li>Abre la hoja → Extensiones → Apps Script.</li>
-          <li>Pega el contenido de <code>sheets-append.gs</code>.</li>
+          <li>Pega el contenido actualizado de <code>sheets-append.gs</code>.</li>
           <li>
             Pon el mismo <code>APPEND_TOKEN</code> aquí abajo.
           </li>
           <li>
-            Implementar → Aplicación web → Ejecutar como tú → Acceso: cualquiera.
+            Implementar → Aplicación web → Ejecutar como tú → Acceso: cualquiera
+            (o Administrar → Nueva versión si ya existía).
           </li>
           <li>Copia la URL que termina en <code>/exec</code>.</li>
         </ol>
@@ -152,5 +193,36 @@ export function Ajustes() {
         </form>
       </div>
     </section>
+  )
+}
+
+function YesNo({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <div className="settings-choice" role="group" aria-label={label}>
+      <button
+        type="button"
+        className={value ? 'is-selected' : ''}
+        aria-pressed={value}
+        onClick={() => onChange(true)}
+      >
+        Sí
+      </button>
+      <button
+        type="button"
+        className={!value ? 'is-selected' : ''}
+        aria-pressed={!value}
+        onClick={() => onChange(false)}
+      >
+        No
+      </button>
+    </div>
   )
 }

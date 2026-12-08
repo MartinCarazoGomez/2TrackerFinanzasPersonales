@@ -27,12 +27,10 @@ function toISO(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-export type WeekStart = 'monday' | 'sunday'
-
-function startOfWeek(d: Date, weekStartsOn: WeekStart): Date {
+function startOfWeek(d: Date): Date {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate())
   const day = copy.getDay()
-  const diff = weekStartsOn === 'sunday' ? -day : day === 0 ? -6 : 1 - day
+  const diff = day === 0 ? -6 : 1 - day
   copy.setDate(copy.getDate() + diff)
   return copy
 }
@@ -65,10 +63,7 @@ function weekLabel(start: Date, end: Date): string {
  * Agrupa ítems con fecha ISO (ya ordenados desc) por mes y, dentro, por semana.
  * Meses y semanas más recientes primero.
  */
-export function groupByMonthAndWeek<T extends WithFecha>(
-  items: T[],
-  weekStartsOn: WeekStart = 'monday',
-): MonthGroup<T>[] {
+export function groupByMonthAndWeek<T extends WithFecha>(items: T[]): MonthGroup<T>[] {
   const byMonth = new Map<string, T[]>()
 
   for (const item of items) {
@@ -87,7 +82,7 @@ export function groupByMonthAndWeek<T extends WithFecha>(
 
     const byWeek = new Map<string, T[]>()
     for (const item of monthItems) {
-      const weekStart = startOfWeek(parseISO(item.fecha), weekStartsOn)
+      const weekStart = startOfWeek(parseISO(item.fecha))
       const weekKey = toISO(weekStart)
       const list = byWeek.get(weekKey) ?? []
       list.push(item)
