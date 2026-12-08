@@ -38,6 +38,18 @@ type Ledger = {
   holdings: Holding[]
 }
 
+function parseSheetDate(raw: string | undefined): string | null {
+  const t = (raw ?? '').trim()
+  if (!t) return null
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t)
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t)
+  if (!dmy) return null
+  const d = dmy[1].padStart(2, '0')
+  const m = dmy[2].padStart(2, '0')
+  return `${dmy[3]}-${m}-${d}`
+}
+
 function csvUrl(spreadsheetId: string, gid: number): string {
   return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1&t=${Date.now()}`
 }
@@ -134,8 +146,14 @@ function buildLedger(input: {
   const criptoCol = cfg.cripto.columns
   const cashCol = cfg.efectivo.columns
 
-  const live = new Map<string, { qty: number; valor: number }>()
-  const takeLive = (rows: Row[], tickerKey: string, qtyKey: string, valorKey: string) => {
+  const live = new Map<string, { qty: number; valor: number; since: string | null }>()
+  const takeLive = (
+    rows: Row[],
+    tickerKey: string,
+    qtyKey: string,
+    valorKey: string,
+    sinceKey?: string,
+  ) => {
     for (const row of rows) {
       let ticker = (row[tickerKey] ?? '').trim()
       if (!ticker) {
@@ -145,15 +163,29 @@ function buildLedger(input: {
       if (!ticker) continue
       const qty = num(row[qtyKey])
       const valor = num(row[valorKey])
-      const prev = live.get(ticker) ?? { qty: 0, valor: 0 }
+      const since = sinceKey ? parseSheetDate(row[sinceKey]) : null
+      const prev = live.get(ticker) ?? { qty: 0, valor: 0, since: null as string | null }
       live.set(ticker, {
         qty: prev.qty + (Number.isFinite(qty) ? qty : 0),
         valor: prev.valor + (Number.isFinite(valor) ? valor : 0),
+        since: !prev.since
+          ? since
+          : !since
+            ? prev.since
+            : since < prev.since
+              ? since
+              : prev.since,
       })
     }
   }
   takeLive(input.posiciones, posCol.ticker, posCol.cantidad, posCol.valorEur)
-  takeLive(input.cripto, criptoCol.ticker, criptoCol.cantidad, criptoCol.valorEur)
+  takeLive(
+    input.cripto,
+    criptoCol.ticker,
+    criptoCol.cantidad,
+    criptoCol.valorEur,
+    criptoCol.fechaCompra,
+  )
 
   let cashEur = 0
   for (const row of input.efectivo) {
@@ -217,9 +249,10 @@ function buildLedger(input: {
     })
   }
 
-  const start = from ?? todayISO()
   for (const [ticker, open] of live) {
     if (traded.has(ticker) || open.qty <= 1e-8) continue
+    const start = open.since ?? from ?? todayISO()
+    if (!from || start < from) from = start
     holdings.push({
       ticker,
       qtySteps: [{ date: start, qty: open.qty }],

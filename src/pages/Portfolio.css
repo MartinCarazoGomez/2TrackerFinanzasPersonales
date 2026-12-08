@@ -506,5 +506,6 @@
 
   .portfolio__header .display-fx {
     grid-column: 1 / -1;
+    justify-self: end;
   }
 }

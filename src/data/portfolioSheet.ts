@@ -1,5 +1,6 @@
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { parseAmount, parseCsv, rowsToObjects } from '../lib/csv'
+import { parseSheetDate } from './sheetsClient'
 import type { ActivoTipo, Holding } from '../types/portfolio'
 
 export type SheetHolding = Holding & {
@@ -62,6 +63,7 @@ function holding(input: {
   nota?: string
   mercado?: string
   broker?: string
+  creadoEn?: string
 }): SheetHolding | null {
   if (!input.symbol || !Number.isFinite(input.cantidad) || input.cantidad <= 0) return null
   const valorEur = Number.isFinite(input.valorEur) ? input.valorEur : 0
@@ -74,7 +76,9 @@ function holding(input: {
     precioMedio: Number.isFinite(input.precioMedio) ? input.precioMedio : undefined,
     moneda: (input.moneda || 'EUR').toUpperCase(),
     nota: input.nota || undefined,
-    creadoEn: '1970-01-01T00:00:00.000Z',
+    creadoEn: input.creadoEn
+      ? `${input.creadoEn}T00:00:00.000Z`
+      : '1970-01-01T00:00:00.000Z',
     origen: 'sheets',
     valorEur,
     valorOrigen: Number.isFinite(input.valorOrigen) ? input.valorOrigen : null,
@@ -138,9 +142,10 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       valorEur: num(row[cry.valorEur]),
       valorOrigen: num(row[cry.valorDivisa]),
       costeEur: costeOf(row, undefined, cry.gananciaEur, num(row[cry.valorEur])),
-      nota: row.Notas,
+      nota: row[cry.notas] ?? row.Notas,
       broker: (row[cry.plataforma] ?? '').trim() || undefined,
       mercado: 'Cripto',
+      creadoEn: parseSheetDate(row[cry.fechaCompra] ?? '') ?? undefined,
     })
     if (item) out.push(item)
   }

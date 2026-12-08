@@ -224,6 +224,8 @@ export const SHEETS_CONFIG = {
         tipoCambioEur: 'Tipo Cambio EUR',
         gananciaEur: 'Ganancia/Pérdida (EUR)',
         valorEur: 'Valor Actual (EUR)',
+        fechaCompra: 'Fecha de Compra',
+        notas: 'Notas',
       },
     },
     efectivo: {

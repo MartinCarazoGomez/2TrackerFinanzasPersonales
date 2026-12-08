@@ -22,7 +22,7 @@
   }
 
   .patrimonio__header .display-fx {
-    width: 100%;
+    justify-self: end;
   }
 }
 

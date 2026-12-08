@@ -175,7 +175,7 @@ export function Portfolio() {
   const sheet = usePortfolioSheet()
   const [modalOpen, setModalOpen] = useState(false)
   const [tradeError, setTradeError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<PortfolioFilter>('volatiles')
+  const [filter, setFilter] = useState<PortfolioFilter>('todo')
   const moneySymbol = currencySymbol(displayCurrency)
   const sheetSymbols = useMemo(
     () => new Set(sheet.holdings.map((h) => h.symbol.toUpperCase())),
