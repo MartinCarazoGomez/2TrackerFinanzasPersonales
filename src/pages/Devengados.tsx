@@ -7,6 +7,7 @@ import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { groupByMonthAndWeek } from '../lib/groupByPeriod'
+import { formatMovimientoCaption } from '../lib/movimientoLabel'
 import type { Devengo } from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
@@ -113,8 +114,14 @@ export function Devengados() {
 function DevengoRow({ d }: { d: Devengo }) {
   const meta = getCategoriaMeta(d.tipo, d.categoria)
   const Icon = meta.icon
-  const title = d.merchant || meta.label
-  const detail = [d.subcategory, d.categoryGroup].filter(Boolean).join(' · ')
+  const caption =
+    formatMovimientoCaption({
+      merchant: d.merchant,
+      categoryGroup: d.categoryGroup,
+      subcategory: d.subcategory,
+      detail: d.detail,
+      paymentMethod: d.paymentMethod,
+    }) || meta.label
 
   return (
     <Link
@@ -131,8 +138,7 @@ function DevengoRow({ d }: { d: Devengo }) {
           {formatMoney(d.cantidad)}
         </span>
         <span className="mov-row__category">
-          {title}
-          {detail ? ` · ${detail}` : ` · ${meta.label}`}
+          {caption}
           {d.fromSpread ? (
             <span className="devengo-badge"> prorrateado</span>
           ) : null}

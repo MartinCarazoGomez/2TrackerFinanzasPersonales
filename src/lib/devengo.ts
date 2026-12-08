@@ -59,6 +59,8 @@ function toDevengo(
     currency: m.currency,
     categoryGroup: m.categoryGroup,
     subcategory: m.subcategory,
+    detail: m.detail,
+    paymentMethod: m.paymentMethod,
     nota: m.nota,
     fromSpread,
   }

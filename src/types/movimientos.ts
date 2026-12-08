@@ -66,6 +66,8 @@ export type Devengo = {
   currency?: string
   categoryGroup?: string
   subcategory?: string
+  detail?: string
+  paymentMethod?: string
   nota?: string
   fromSpread: boolean
 }
