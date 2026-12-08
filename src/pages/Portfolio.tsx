@@ -22,6 +22,7 @@ function isSheet(h: Holding): h is SheetHolding {
 }
 
 type PortfolioFilter =
+  | 'todo'
   | 'cash'
   | 'volatiles'
   | 'acciones'
@@ -37,6 +38,7 @@ const KIND_FILTERS: { id: PortfolioFilter; label: string }[] = [
 ]
 
 const FILTER_LABELS: Record<PortfolioFilter, string> = {
+  todo: 'Todo',
   cash: 'Cash',
   volatiles: 'Volátiles',
   acciones: 'Acciones',
@@ -132,6 +134,8 @@ function sincePurchase(h: Holding): Move | null {
 
 function matchesFilter(h: Holding, filter: PortfolioFilter): boolean {
   switch (filter) {
+    case 'todo':
+      return true
     case 'cash':
       return h.tipo === 'divisa'
     case 'volatiles':
@@ -359,6 +363,15 @@ export function Portfolio() {
       </header>
 
       <div className="portfolio__filters" role="tablist" aria-label="Vista">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'todo'}
+          className={`portfolio__filter${filter === 'todo' ? ' is-active' : ''}`}
+          onClick={() => setFilter('todo')}
+        >
+          Todo
+        </button>
         <button
           type="button"
           role="tab"

@@ -132,17 +132,30 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
   const cash = cfg.efectivo.columns
   for (const row of efectivo) {
     const cuenta = (row[cash.cuenta] ?? '').trim()
-    const divisa = (row[cash.divisa] ?? 'EUR').trim().toUpperCase()
+    const divisa = (row[cash.divisa] ?? 'EUR').trim().toUpperCase() || 'EUR'
+    const tipoCuenta = (row[cash.tipo] ?? '').trim()
+    const notas = (row[cash.notas] ?? '').trim()
+    const saldo = num(row[cash.saldo])
+    const valorEur = num(row[cash.valorEur])
+    // La hoja usa “Saldo Actual”; si viniera vacío, usa el valor en EUR.
+    const cantidad = Number.isFinite(saldo)
+      ? saldo
+      : Number.isFinite(valorEur)
+        ? valorEur
+        : NaN
+    if (!cuenta && !Number.isFinite(cantidad)) continue
+    if (!Number.isFinite(cantidad) || cantidad <= 0) continue
     const item = holding({
-      id: `sheets-cash-${cuenta || divisa}`,
+      id: `sheets-cash-${cuenta || 'cuenta'}-${divisa}`,
       symbol: divisa,
       name: cuenta || divisa,
       tipo: 'divisa',
-      cantidad: num(row[cash.saldo]),
+      cantidad,
       precioMedio: 1,
       moneda: divisa,
-      valorEur: num(row[cash.valorEur]),
+      valorEur: Number.isFinite(valorEur) ? valorEur : cantidad,
       costeEur: NaN,
+      nota: [tipoCuenta, notas].filter(Boolean).join(' · ') || undefined,
     })
     if (item) out.push(item)
   }

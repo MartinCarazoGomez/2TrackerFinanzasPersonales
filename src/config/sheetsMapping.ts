@@ -211,9 +211,12 @@ export const SHEETS_CONFIG = {
       gid: 3,
       columns: {
         cuenta: 'Cuenta / Banco',
+        tipo: 'Tipo',
         divisa: 'Divisa',
-        saldo: 'Saldo',
+        /** Cabecera real de la pestaña Cash. */
+        saldo: 'Saldo Actual',
         valorEur: 'Valor Actual (EUR)',
+        notas: 'Notas',
       },
     },
   },
