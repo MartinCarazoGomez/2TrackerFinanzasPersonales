@@ -1,7 +1,7 @@
 .period-shell {
   position: relative;
-  /* Hueco para el rail de años a la derecha */
-  padding-right: 2.6rem;
+  /* La lista usa todo el ancho; el rail de años va en overlay fijo */
+  width: 100%;
 }
 
 .period-list {
@@ -114,16 +114,18 @@
   top: 50%;
   right: max(0.35rem, env(safe-area-inset-right));
   z-index: 35;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0.2rem;
   padding: 0.35rem 0.2rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   box-shadow: 0 8px 24px color-mix(in srgb, #000 10%, transparent);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transform: translateY(-50%);
   max-height: min(52vh, 22rem);
   overflow-y: auto;
