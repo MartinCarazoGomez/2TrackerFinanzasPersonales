@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
+import { fetchPortfolioHistory, type PortfolioEvent } from '../data/portfolioHistory'
 import { fetchPortfolioSheet, type SheetHolding } from '../data/portfolioSheet'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 
@@ -7,6 +8,7 @@ const CACHE_KEY = `${APP_STORAGE_PREFIX}-portfolio-sheet`
 
 type Cache = {
   holdings: SheetHolding[]
+  events: PortfolioEvent[]
   fetchedAt: number
 }
 
@@ -18,7 +20,11 @@ function loadCache(): Cache | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Cache
     if (!Array.isArray(parsed.holdings)) return null
-    return parsed
+    return {
+      holdings: parsed.holdings,
+      events: Array.isArray(parsed.events) ? parsed.events : [],
+      fetchedAt: parsed.fetchedAt,
+    }
   } catch {
     return null
   }
@@ -44,8 +50,11 @@ export function usePortfolioSheet() {
     setStatus('loading')
     setError(null)
     try {
-      const holdings = await fetchPortfolioSheet()
-      const cached: Cache = { holdings, fetchedAt: Date.now() }
+      const [holdings, events] = await Promise.all([
+        fetchPortfolioSheet(),
+        fetchPortfolioHistory().catch(() => [] as PortfolioEvent[]),
+      ])
+      const cached: Cache = { holdings, events, fetchedAt: Date.now() }
       setData(cached)
       saveCache(cached)
       setStatus('ok')
@@ -77,6 +86,7 @@ export function usePortfolioSheet() {
 
   return {
     holdings: data?.holdings ?? [],
+    events: data?.events ?? [],
     fetchedAt: data?.fetchedAt ?? null,
     status,
     error,

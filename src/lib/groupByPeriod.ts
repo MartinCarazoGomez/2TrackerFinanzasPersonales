@@ -27,17 +27,18 @@ function toISO(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-/** Lunes de la semana (ISO / España). */
-function startOfWeekMonday(d: Date): Date {
+export type WeekStart = 'monday' | 'sunday'
+
+function startOfWeek(d: Date, weekStartsOn: WeekStart): Date {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const day = copy.getDay() // 0=domingo
-  const diff = day === 0 ? -6 : 1 - day
+  const day = copy.getDay()
+  const diff = weekStartsOn === 'sunday' ? -day : day === 0 ? -6 : 1 - day
   copy.setDate(copy.getDate() + diff)
   return copy
 }
 
-function endOfWeekSunday(monday: Date): Date {
-  const end = new Date(monday)
+function endOfWeek(start: Date): Date {
+  const end = new Date(start)
   end.setDate(end.getDate() + 6)
   return end
 }
@@ -61,11 +62,12 @@ function weekLabel(start: Date, end: Date): string {
 }
 
 /**
- * Agrupa ítems con fecha ISO (ya ordenados desc) por mes y, dentro, por semana (lun–dom).
+ * Agrupa ítems con fecha ISO (ya ordenados desc) por mes y, dentro, por semana.
  * Meses y semanas más recientes primero.
  */
 export function groupByMonthAndWeek<T extends WithFecha>(
   items: T[],
+  weekStartsOn: WeekStart = 'monday',
 ): MonthGroup<T>[] {
   const byMonth = new Map<string, T[]>()
 
@@ -85,8 +87,8 @@ export function groupByMonthAndWeek<T extends WithFecha>(
 
     const byWeek = new Map<string, T[]>()
     for (const item of monthItems) {
-      const monday = startOfWeekMonday(parseISO(item.fecha))
-      const weekKey = toISO(monday)
+      const weekStart = startOfWeek(parseISO(item.fecha), weekStartsOn)
+      const weekKey = toISO(weekStart)
       const list = byWeek.get(weekKey) ?? []
       list.push(item)
       byWeek.set(weekKey, list)
@@ -95,7 +97,7 @@ export function groupByMonthAndWeek<T extends WithFecha>(
     const weekKeys = [...byWeek.keys()].sort((a, b) => b.localeCompare(a))
     const weeks: WeekGroup<T>[] = weekKeys.map((weekKey) => {
       const start = parseISO(weekKey)
-      const end = endOfWeekSunday(start)
+      const end = endOfWeek(start)
       return {
         key: weekKey,
         label: weekLabel(start, end),

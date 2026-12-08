@@ -1,0 +1,70 @@
+.asset-chart {
+  margin: 0 0 1.2rem;
+  padding: 0.85rem 0.85rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  background: var(--surface);
+}
+
+.asset-chart__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.asset-chart__bar h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.asset-chart__bar button {
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+}
+
+.asset-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.asset-chart__tip {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.asset-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.asset-chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.asset-chart__legend i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+}

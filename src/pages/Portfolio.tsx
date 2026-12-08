@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AddActivoModal } from '../components/AddActivoModal'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AddActivoModal, type ActivoTradeSave } from '../components/AddActivoModal'
 import { HoldingLogo } from '../components/HoldingLogo'
 import { usePortfolio } from '../context/PortfolioContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useLiveQuotes } from '../hooks/useLiveQuotes'
 import { usePeriodMoves, type Move } from '../hooks/usePeriodMoves'
 import { usePortfolioSheet } from '../hooks/usePortfolioSheet'
+import { appendPortfolioTrade } from '../data/portfolioTradeAppend'
 import type { SheetHolding } from '../data/portfolioSheet'
 import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
-import {
-  convertAmount,
-  DISPLAY_CURRENCIES,
-  getRates,
-  type DisplayCurrency,
-} from '../lib/fx'
+import { HIDDEN_MONEY, currencySymbol, formatMoney } from '../lib/format'
+import { convertAmount } from '../lib/fx'
 import type { Holding } from '../types/portfolio'
 import './Movimientos.css'
 import './Portfolio.css'
@@ -161,41 +160,21 @@ function sectionTitle(bucket: Bucket, items: Holding[]): string {
   return 'Acciones / ETF'
 }
 
-function formatValor(amount: number, moneda: string): string {
-  try {
-    return new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: moneda.length === 3 ? moneda : 'EUR',
-      maximumFractionDigits: 2,
-    }).format(amount)
-  } catch {
-    return `${amount.toLocaleString('es-ES', { maximumFractionDigits: 2 })} ${moneda}`
-  }
-}
-
-function readDisplayCurrency(): DisplayCurrency {
-  try {
-    const stored = localStorage.getItem(`${APP_STORAGE_PREFIX}-display-currency`)
-    if (
-      stored &&
-      (DISPLAY_CURRENCIES as readonly string[]).includes(stored)
-    ) {
-      return stored as DisplayCurrency
-    }
-  } catch {
-    /* ignore */
-  }
-  return 'EUR'
-}
-
 export function Portfolio() {
-  const { holdings, addHolding, removeHolding } = usePortfolio()
+  const { holdings, addHolding, removeHolding, updateHolding } = usePortfolio()
+  const {
+    currency: displayCurrency,
+    rates,
+    ratesBase,
+    formatDisplay,
+    hideAmounts,
+    showCents,
+  } = usePreferences()
   const sheet = usePortfolioSheet()
   const [modalOpen, setModalOpen] = useState(false)
+  const [tradeError, setTradeError] = useState<string | null>(null)
   const [filter, setFilter] = useState<PortfolioFilter>('volatiles')
-  const [displayCurrency, setDisplayCurrency] =
-    useState<DisplayCurrency>(readDisplayCurrency)
-  const [rates, setRates] = useState<Record<string, number>>({ EUR: 1 })
+  const moneySymbol = currencySymbol(displayCurrency)
   const sheetSymbols = useMemo(
     () => new Set(sheet.holdings.map((h) => h.symbol.toUpperCase())),
     [sheet.holdings],
@@ -209,31 +188,6 @@ export function Portfolio() {
     [sheet.holdings, manual],
   )
   const { quotes } = useLiveQuotes(manual)
-
-  useEffect(() => {
-    let cancelled = false
-    void getRates(displayCurrency).then((c) => {
-      if (!cancelled) setRates(c.rates)
-    })
-    const id = window.setInterval(() => {
-      void getRates(displayCurrency).then((c) => {
-        if (!cancelled) setRates(c.rates)
-      })
-    }, 30_000)
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-    }
-  }, [displayCurrency])
-
-  function onCurrencyChange(code: DisplayCurrency) {
-    setDisplayCurrency(code)
-    try {
-      localStorage.setItem(`${APP_STORAGE_PREFIX}-display-currency`, code)
-    } catch {
-      /* ignore */
-    }
-  }
 
   const filtered = useMemo(
     () => allHoldings.filter((h) => matchesFilter(h, filter)),
@@ -279,7 +233,7 @@ export function Portfolio() {
     let hasAny = false
     for (const h of filtered) {
       if (isSheet(h)) {
-        sum += convertAmount(h.valorEur, 'EUR', displayCurrency, rates, displayCurrency)
+        sum += convertAmount(h.valorEur, 'EUR', displayCurrency, rates, ratesBase)
         hasAny = true
         continue
       }
@@ -290,7 +244,7 @@ export function Portfolio() {
           h.symbol.toUpperCase(),
           displayCurrency,
           rates,
-          displayCurrency,
+          ratesBase,
         )
         hasAny = true
         continue
@@ -303,12 +257,12 @@ export function Portfolio() {
         fromCurrency,
         displayCurrency,
         rates,
-        displayCurrency,
+        ratesBase,
       )
       hasAny = true
     }
     return hasAny ? sum : null
-  }, [filtered, quotes, rates, displayCurrency])
+  }, [filtered, quotes, rates, ratesBase, displayCurrency])
 
   return (
     <section className="page portfolio">
@@ -344,22 +298,6 @@ export function Portfolio() {
             </button>
           </div>
         </div>
-        <label className="portfolio__fx">
-          <span className="portfolio__fx-label">Divisa</span>
-          <select
-            value={displayCurrency}
-            aria-label="Divisa de visualización"
-            onChange={(e) =>
-              onCurrencyChange(e.target.value as DisplayCurrency)
-            }
-          >
-            {DISPLAY_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
       </header>
 
       <div className="portfolio__filters" role="tablist" aria-label="Vista">
@@ -415,7 +353,7 @@ export function Portfolio() {
             </span>
             <strong>
               {totalDisplay != null
-                ? formatValor(totalDisplay, displayCurrency)
+                ? formatDisplay(totalDisplay)
                 : '—'}
             </strong>
           </div>
@@ -459,7 +397,7 @@ export function Portfolio() {
                     >
                       {METRICS.map((item) => (
                         <option key={item.id} value={item.id}>
-                          {item.label}
+                          {item.label.replace('€', moneySymbol)}
                         </option>
                       ))}
                     </select>
@@ -470,25 +408,30 @@ export function Portfolio() {
                 {group.items.map((h) => {
                   const fromSheet = isSheet(h)
                   const q = fromSheet ? undefined : quotes[h.id]
-                  const valorDisplay = fromSheet
-                    ? convertAmount(h.valorEur, 'EUR', displayCurrency, rates, displayCurrency)
+                  const valorOrigen = fromSheet
+                    ? h.valorOrigen
                     : q?.price != null
-                      ? convertAmount(
-                          h.cantidad * q.price,
-                          q.currency || h.moneda,
-                          displayCurrency,
-                          rates,
-                          displayCurrency,
-                        )
+                      ? h.cantidad * q.price
                       : h.precioMedio != null
-                        ? convertAmount(
-                            h.cantidad * h.precioMedio,
-                            h.moneda,
-                            displayCurrency,
-                            rates,
-                            displayCurrency,
-                          )
-                        : undefined
+                        ? h.cantidad * h.precioMedio
+                        : null
+                  const valorEur = fromSheet
+                    ? h.valorEur
+                    : valorOrigen != null
+                      ? convertAmount(
+                          valorOrigen,
+                          q?.currency || h.moneda,
+                          'EUR',
+                          rates,
+                          ratesBase,
+                        )
+                      : null
+                  const moneyText = (amount: number | null, currency: string) =>
+                    amount == null
+                      ? '—'
+                      : hideAmounts
+                        ? HIDDEN_MONEY
+                        : formatMoney(amount, { currency, cents: showCents })
                   const kind = metric.endsWith('-abs') ? 'abs' : 'rel'
                   const span = metric.slice(0, metric.lastIndexOf('-'))
                   const waiting = span !== 'compra' && fromSheet && !movesReady
@@ -501,7 +444,7 @@ export function Portfolio() {
                   const shownAbs =
                     move == null
                       ? null
-                      : convertAmount(move.abs, 'EUR', displayCurrency, rates, displayCurrency)
+                      : convertAmount(move.abs, 'EUR', displayCurrency, rates, ratesBase)
                   const quiet = shownAbs != null && Math.abs(shownAbs) < 0.005
                   const signedAbs = quiet || shownAbs == null ? 0 : shownAbs
                   const signedRel = quiet || move == null ? 0 : move.rel
@@ -510,23 +453,37 @@ export function Portfolio() {
                     ? '…'
                     : shownAbs == null
                       ? '—'
-                      : kind === 'abs'
-                        ? `${signedAbs > 0 ? '+' : ''}${formatValor(signedAbs, displayCurrency)}`
-                        : `${signedRel > 0 ? '+' : ''}${(signedRel * 100).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+                      : hideAmounts
+                        ? '••••'
+                        : kind === 'abs'
+                          ? `${signedAbs > 0 ? '+' : ''}${formatDisplay(signedAbs)}`
+                          : `${signedRel > 0 ? '+' : ''}${(signedRel * 100).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
 
                   return (
                     <li key={h.id} className="holding-card">
-                      <HoldingLogo symbol={h.symbol} tipo={h.tipo} name={h.name} />
-                      <div className="holding-card__body">
-                        <strong className="holding-card__name">
-                          {displayName(h.name, h.symbol)}
-                        </strong>
-                        <span className="holding-card__money">
-                          {valorDisplay != null ? formatValor(valorDisplay, displayCurrency) : '—'}
-                        </span>
-                        <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
-                        <span className="holding-card__unit">{unitWord(h)}</span>
-                      </div>
+                      <Link
+                        className="holding-card__open"
+                        to={`/portfolio/${encodeURIComponent(h.id)}`}
+                      >
+                        <HoldingLogo symbol={h.symbol} tipo={h.tipo} name={h.name} />
+                        <div className="holding-card__body">
+                          <div className="holding-card__top">
+                            <strong className="holding-card__name">
+                              {displayName(h.name, h.symbol)}
+                            </strong>
+                            <span className="holding-card__values">
+                              <span className="holding-card__origin">
+                                {moneyText(valorOrigen, h.moneda)}
+                              </span>
+                              <span className="holding-card__euro">
+                                {moneyText(valorEur, 'EUR')}
+                              </span>
+                            </span>
+                          </div>
+                          <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
+                          <span className="holding-card__unit">{unitWord(h)}</span>
+                        </div>
+                      </Link>
                       <div className="holding-card__side">
                         <button
                           type="button"
@@ -534,7 +491,7 @@ export function Portfolio() {
                           aria-label={
                             kind === 'abs'
                               ? 'Ver el retorno en porcentaje'
-                              : 'Ver el retorno en euros'
+                              : 'Ver el retorno en importe'
                           }
                           onClick={toggleMetricKind}
                         >
@@ -560,10 +517,69 @@ export function Portfolio() {
         </div>
       )}
 
+      {tradeError ? (
+        <p className="portfolio-trade-error" role="alert">
+          {tradeError}
+        </p>
+      ) : null}
+
       <AddActivoModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSave={addHolding}
+        holdings={allHoldings}
+        onSave={async (trade: ActivoTradeSave) => {
+          setTradeError(null)
+          const result = await appendPortfolioTrade(trade)
+          if (result.ok) {
+            await sheet.refresh()
+            return
+          }
+          if (result.skipped) {
+            const sym = trade.symbol.toUpperCase()
+            const existing = holdings.find(
+              (h) =>
+                h.symbol.toUpperCase() === sym &&
+                !(h as SheetHolding).origen,
+            )
+            if (existing) {
+              const nextQty =
+                trade.tipo === 'Venta'
+                  ? Math.max(0, existing.cantidad - trade.cantidad)
+                  : existing.cantidad + trade.cantidad
+              const prevCost =
+                (existing.precioMedio ?? trade.precioUnitario) *
+                existing.cantidad
+              const delta = trade.precioUnitario * trade.cantidad
+              const nextCost =
+                trade.tipo === 'Venta'
+                  ? existing.cantidad > 0
+                    ? prevCost * (nextQty / existing.cantidad)
+                    : 0
+                  : prevCost + delta
+              updateHolding(existing.id, {
+                cantidad: nextQty,
+                precioMedio: nextQty > 0 ? nextCost / nextQty : undefined,
+                moneda: trade.divisa,
+                nota: trade.notas,
+              })
+            } else if (trade.tipo === 'Compra') {
+              addHolding({
+                symbol: trade.symbol,
+                name: trade.name,
+                tipo: trade.activoTipo,
+                cantidad: trade.cantidad,
+                precioMedio: trade.precioUnitario,
+                moneda: trade.divisa,
+                nota: trade.notas,
+              })
+            }
+            setTradeError(
+              'Operación guardada solo en este dispositivo (configura Apps Script en Ajustes para escribir en la hoja).',
+            )
+            return
+          }
+          throw new Error(result.error)
+        }}
       />
     </section>
   )

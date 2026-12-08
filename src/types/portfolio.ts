@@ -26,7 +26,10 @@ export type Holding = {
   cantidad: number
   /** Precio medio de compra (opcional, en la divisa indicada). */
   precioMedio?: number
+  /** Divisa original del activo (columna Divisa de la hoja). */
   moneda: string
+  mercado?: string
+  broker?: string
   nota?: string
   creadoEn: string
 }

@@ -3,7 +3,9 @@ import { BottomNav } from './components/BottomNav'
 import { UpdateBanner } from './components/UpdateBanner'
 import { MovimientosProvider } from './context/MovimientosContext'
 import { PortfolioProvider } from './context/PortfolioContext'
+import { PreferencesProvider } from './context/PreferencesContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { ActivoDetalle } from './pages/ActivoDetalle'
 import { Ajustes } from './pages/Ajustes'
 import { Devengados } from './pages/Devengados'
 import { MovimientoDetalle } from './pages/MovimientoDetalle'
@@ -15,7 +17,8 @@ import './App.css'
 export default function App() {
   return (
     <ThemeProvider>
-      <MovimientosProvider>
+      <PreferencesProvider>
+        <MovimientosProvider>
         <PortfolioProvider>
           {/* HashRouter: ideal para GitHub Pages sin configuración de servidor */}
           <HashRouter>
@@ -26,6 +29,7 @@ export default function App() {
                   <Route path="/devengados" element={<Devengados />} />
                   <Route path="/movimiento/:id" element={<MovimientoDetalle />} />
                   <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/portfolio/:id" element={<ActivoDetalle />} />
                   <Route path="/patrimonio" element={<Patrimonio />} />
                   <Route path="/ajustes" element={<Ajustes />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
@@ -36,7 +40,8 @@ export default function App() {
             </div>
           </HashRouter>
         </PortfolioProvider>
-      </MovimientosProvider>
+        </MovimientosProvider>
+      </PreferencesProvider>
     </ThemeProvider>
   )
 }

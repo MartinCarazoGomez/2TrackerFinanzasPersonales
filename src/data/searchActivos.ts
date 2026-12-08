@@ -1,4 +1,4 @@
-import type { CatalogActivo } from '../types/portfolio'
+import type { ActivoTipo, CatalogActivo, Holding } from '../types/portfolio'
 
 let catalogPromise: Promise<CatalogActivo[]> | null = null
 
@@ -119,4 +119,89 @@ export function searchActivos(
     .sort((a, b) => b.s - a.s || a.item.name.localeCompare(b.item.name))
     .slice(0, limit)
     .map((x) => x.item)
+}
+
+export type OwnedSearchItem = CatalogActivo & {
+  owned: true
+  moneda: string
+  cantidad: number
+  mercado?: string
+  broker?: string
+}
+
+export type SearchActivoItem = CatalogActivo | OwnedSearchItem
+
+export function isOwnedSearchItem(item: SearchActivoItem): item is OwnedSearchItem {
+  return 'owned' in item && item.owned === true
+}
+
+function holdingToOwned(h: Holding): OwnedSearchItem {
+  return {
+    id: `owned-${h.id}`,
+    symbol: h.symbol,
+    name: h.name,
+    type: h.tipo,
+    owned: true,
+    moneda: (h.moneda || 'EUR').toUpperCase(),
+    cantidad: h.cantidad,
+    mercado: h.mercado,
+    broker: h.broker,
+  }
+}
+
+function matchesQuery(item: { symbol: string; name: string }, query: string): boolean {
+  const q = normalize(query)
+  if (!q) return true
+  const symbol = normalize(item.symbol)
+  const name = normalize(item.name)
+  if (symbol.includes(q) || name.includes(q)) return true
+  return q.split(/\s+/).every((t) => name.includes(t) || symbol.includes(t))
+}
+
+/**
+ * Resultados con posiciones ya abiertas primero (vacío = solo cartera;
+ * con texto = cartera que matchea + catálogo).
+ */
+export function searchActivosConCartera(
+  catalog: CatalogActivo[],
+  query: string,
+  holdings: Holding[],
+  limit = 30,
+): SearchActivoItem[] {
+  const ownedRaw = holdings.filter(
+    (h) => h.tipo !== 'divisa' && Number.isFinite(h.cantidad) && h.cantidad > 0,
+  )
+  // Un ticker por símbolo (preferir la de sheets si hay duplicados)
+  const bySymbol = new Map<string, Holding>()
+  for (const h of ownedRaw) {
+    const key = h.symbol.toUpperCase()
+    const prev = bySymbol.get(key)
+    if (!prev || (h as { origen?: string }).origen === 'sheets') {
+      bySymbol.set(key, h)
+    }
+  }
+  const owned = [...bySymbol.values()]
+    .map(holdingToOwned)
+    .filter((o) => matchesQuery(o, query))
+    .sort((a, b) => a.symbol.localeCompare(b.symbol))
+
+  const ownedKeys = new Set(owned.map((o) => o.symbol.toUpperCase()))
+  const q = query.trim()
+
+  if (!q) {
+    return owned.slice(0, limit)
+  }
+
+  const catalogHits = searchActivos(catalog, query, limit)
+    .filter((c) => !ownedKeys.has(c.symbol.toUpperCase()))
+    .slice(0, Math.max(0, limit - owned.length))
+
+  return [...owned, ...catalogHits].slice(0, limit)
+}
+
+export function guessMercado(tipo: ActivoTipo, symbol: string): string {
+  if (tipo === 'crypto') return 'Cripto'
+  const s = symbol.toUpperCase()
+  if (s.startsWith('AMS:') || s.startsWith('EPA:') || s.includes(':')) return 'Europa'
+  return 'EE. UU.'
 }

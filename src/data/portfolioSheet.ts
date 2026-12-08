@@ -6,8 +6,12 @@ export type SheetHolding = Holding & {
   origen: 'sheets'
   /** Valor Actual (EUR) de la hoja. */
   valorEur: number
+  /** Valor Actual en la divisa del título. */
+  valorOrigen: number | null
   /** Coste en euros, a precio medio de las compras. */
   costeEur: number | null
+  mercado?: string
+  broker?: string
 }
 
 type Row = Record<string, string>
@@ -53,8 +57,11 @@ function holding(input: {
   precioMedio: number
   moneda: string
   valorEur: number
+  valorOrigen: number
   costeEur: number
   nota?: string
+  mercado?: string
+  broker?: string
 }): SheetHolding | null {
   if (!input.symbol || !Number.isFinite(input.cantidad) || input.cantidad <= 0) return null
   const valorEur = Number.isFinite(input.valorEur) ? input.valorEur : 0
@@ -70,7 +77,10 @@ function holding(input: {
     creadoEn: '1970-01-01T00:00:00.000Z',
     origen: 'sheets',
     valorEur,
+    valorOrigen: Number.isFinite(input.valorOrigen) ? input.valorOrigen : null,
     costeEur: Number.isFinite(input.costeEur) && input.costeEur > 0 ? input.costeEur : null,
+    mercado: input.mercado || undefined,
+    broker: input.broker || undefined,
   }
 }
 
@@ -105,8 +115,11 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: num(row[pos.precioMedio]),
       moneda: row[pos.divisa] ?? 'EUR',
       valorEur: num(row[pos.valorEur]),
+      valorOrigen: num(row[pos.valorDivisa]),
       costeEur: costeOf(row, pos.costeEur, pos.gananciaEur, num(row[pos.valorEur])),
-      nota: row.Notas,
+      nota: row[pos.notas] ?? row.Notas,
+      mercado: (row[pos.mercado] ?? '').trim() || undefined,
+      broker: (row[pos.broker] ?? '').trim() || undefined,
     })
     if (item) out.push(item)
   }
@@ -123,8 +136,11 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: num(row[cry.precioMedio]),
       moneda: row[cry.divisa] ?? 'USD',
       valorEur: num(row[cry.valorEur]),
+      valorOrigen: num(row[cry.valorDivisa]),
       costeEur: costeOf(row, undefined, cry.gananciaEur, num(row[cry.valorEur])),
       nota: row.Notas,
+      broker: (row[cry.plataforma] ?? '').trim() || undefined,
+      mercado: 'Cripto',
     })
     if (item) out.push(item)
   }
@@ -154,6 +170,7 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: 1,
       moneda: divisa,
       valorEur: Number.isFinite(valorEur) ? valorEur : cantidad,
+      valorOrigen: cantidad,
       costeEur: NaN,
       nota: [tipoCuenta, notas].filter(Boolean).join(' · ') || undefined,
     })
