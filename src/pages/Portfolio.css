@@ -283,7 +283,7 @@
   text-overflow: ellipsis;
 }
 
-.holding-card__qty {
+.holding-card__money {
   margin-top: 0.08rem;
   font-size: 0.9rem;
   font-weight: 680;
@@ -291,7 +291,7 @@
   letter-spacing: -0.03em;
 }
 
-.holding-card__money {
+.holding-card__qty {
   font-size: 0.76rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;

@@ -502,10 +502,10 @@ export function Portfolio() {
                         <strong className="holding-card__name">
                           {displayName(h.name, h.symbol)}
                         </strong>
-                        <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
                         <span className="holding-card__money">
                           {valorDisplay != null ? formatValor(valorDisplay, displayCurrency) : '—'}
                         </span>
+                        <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
                         <span className="holding-card__unit">{unitWord(h)}</span>
                       </div>
                       <div className="holding-card__side">
