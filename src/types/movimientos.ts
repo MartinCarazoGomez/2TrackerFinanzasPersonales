@@ -72,5 +72,8 @@ export type Devengo = {
   detail?: string
   paymentMethod?: string
   nota?: string
+  fechaPago?: string
+  fechaDevengo?: string
+  spreadOverTime?: boolean
   fromSpread: boolean
 }

@@ -61,17 +61,10 @@
   color: #15803d;
 }
 
-.mov-row__details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.04rem;
-  min-width: 0;
-}
-
 .mov-row__detail {
   font-size: 0.78rem;
   color: var(--muted);
-  line-height: 1.3;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 

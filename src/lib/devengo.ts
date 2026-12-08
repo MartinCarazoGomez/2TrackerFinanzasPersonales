@@ -63,6 +63,9 @@ function toDevengo(
     detail: m.detail,
     paymentMethod: m.paymentMethod,
     nota: m.nota,
+    fechaPago: m.fecha,
+    fechaDevengo: m.fechaDevengo,
+    spreadOverTime: m.spreadOverTime,
     fromSpread,
   }
 }

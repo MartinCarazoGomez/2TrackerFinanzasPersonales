@@ -5,7 +5,7 @@ import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
-import { movimientoDetailLines } from '../lib/movimientoLabel'
+import { formatMovimientoLine } from '../lib/movimientoLabel'
 import './MovimientoDetalle.css'
 
 export function MovimientoDetalle() {
@@ -30,7 +30,16 @@ export function MovimientoDetalle() {
   const Icon = meta.icon
   const isGasto = movimiento.tipo === 'gasto'
   const personas = movimiento.personas ?? []
-  const lines = movimientoDetailLines(movimiento)
+  const line = formatMovimientoLine({
+    description: movimiento.description,
+    paymentMethod: movimiento.paymentMethod,
+    categoryGroup: movimiento.categoryGroup,
+    subcategory: movimiento.subcategory,
+    detail: movimiento.detail,
+    fechaPago: movimiento.fecha,
+    fechaDevengo: movimiento.fechaDevengo,
+    spreadOverTime: movimiento.spreadOverTime,
+  })
 
   function handleAddPersona(e: FormEvent) {
     e.preventDefault()
@@ -61,13 +70,7 @@ export function MovimientoDetalle() {
             {isGasto ? '−' : '+'}
             {formatMoney(movimiento.cantidad)}
           </h1>
-          {lines.length > 0 ? (
-            <ul className="detalle__lines">
-              {lines.map((line, index) => (
-                <li key={`${index}-${line}`}>{line}</li>
-              ))}
-            </ul>
-          ) : null}
+          {line ? <p className="detalle__line">{line}</p> : null}
           <p className="detalle__meta">
             Pagado{' '}
             <time dateTime={movimiento.fecha}>

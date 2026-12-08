@@ -7,7 +7,7 @@ import { getCategoriaMeta } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { groupByMonthAndWeek } from '../lib/groupByPeriod'
-import { movimientoDetailLines } from '../lib/movimientoLabel'
+import { formatMovimientoLine } from '../lib/movimientoLabel'
 import type { Devengo } from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
@@ -114,8 +114,17 @@ export function Devengados() {
 function DevengoRow({ d }: { d: Devengo }) {
   const meta = getCategoriaMeta(d.tipo, d.categoria)
   const Icon = meta.icon
-  const lines = movimientoDetailLines(d)
-  const shown = lines.length > 0 ? lines : [meta.label]
+  const line =
+    formatMovimientoLine({
+      description: d.description,
+      paymentMethod: d.paymentMethod,
+      categoryGroup: d.categoryGroup,
+      subcategory: d.subcategory,
+      detail: d.detail,
+      fechaPago: d.fechaPago,
+      fechaDevengo: d.fechaDevengo,
+      spreadOverTime: d.spreadOverTime,
+    }) || meta.label
 
   return (
     <Link
@@ -131,16 +140,7 @@ function DevengoRow({ d }: { d: Devengo }) {
           {d.tipo === 'ingreso' ? '+' : '−'}
           {formatMoney(d.cantidad)}
         </span>
-        <span className="mov-row__details">
-          {shown.map((line, index) => (
-            <span key={`${index}-${line}`} className="mov-row__detail">
-              {line}
-            </span>
-          ))}
-          {d.fromSpread ? (
-            <span className="mov-row__detail devengo-badge">prorrateado</span>
-          ) : null}
-        </span>
+        <span className="mov-row__detail">{line}</span>
       </div>
       <time className="mov-row__date" dateTime={d.fecha}>
         {formatFecha(d.fecha)}

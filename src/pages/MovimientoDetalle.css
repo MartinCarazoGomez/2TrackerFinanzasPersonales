@@ -54,16 +54,11 @@
   color: #15803d;
 }
 
-.detalle__lines {
+.detalle__line {
   margin: 0.55rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
   color: var(--text);
   font-size: 0.95rem;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .detalle__meta {
