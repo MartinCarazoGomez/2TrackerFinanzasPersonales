@@ -89,8 +89,12 @@ export const ICONS = {
   ocio: () => (
     <Icon d="M20 7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7zm-2 1.2v1.3a3.5 3.5 0 0 0 0 5v1.3H6v-1.3a3.5 3.5 0 0 0 0-5V8.2h12z" />
   ),
+  // Avión (vuelos / viajes)
   viajes: () => (
-    <Icon d="M21 14.5 14 12l7-6.5-1.2-.8L11.5 10H7L3.5 7.5 2.7 8.7 6.5 12l-3.8 3.3.8 1.2L7 14h4.5l8.3 5.3 1.2-.8z" />
+    <Icon d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+  ),
+  avion: () => (
+    <Icon d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
   ),
   // Suscripción: calendario + flechas
   suscripciones: () => (
@@ -319,9 +323,14 @@ export function resolveMovimientoIcon(parts: HintParts): IconFn {
   if (
     blob.includes('vuelo') ||
     blob.includes('avion') ||
+    blob.includes('aerolinea') ||
     blob.includes('iberia') ||
-    blob.includes('viaje')
+    blob.includes('ryanair') ||
+    blob.includes('vueling')
   ) {
+    return ICONS.avion
+  }
+  if (blob.includes('viaje')) {
     return ICONS.viajes
   }
   if (
