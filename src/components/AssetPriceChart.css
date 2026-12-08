@@ -33,16 +33,34 @@
   cursor: pointer;
 }
 
-.asset-chart svg {
+.asset-chart__svg {
   display: block;
   width: 100%;
   height: auto;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .asset-chart__tip {
   margin: 0.35rem 0 0;
   font-size: 0.82rem;
   font-weight: 650;
+}
+
+.asset-chart__scrub-live {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.asset-chart__hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .asset-chart__legend {
