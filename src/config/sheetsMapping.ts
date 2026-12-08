@@ -146,7 +146,11 @@ export const SHEETS_CONFIG = {
       gid: 1,
       columns: {
         ticker: 'Ticker',
+        nombre: 'Nombre',
+        divisa: 'Divisa',
         cantidad: 'Cantidad',
+        precioMedio: 'Precio Medio Compra (Divisa)',
+        precioActual: 'Precio Actual (Divisa Origen)',
         valorEur: 'Valor Actual (EUR)',
       },
     },
@@ -165,13 +169,20 @@ export const SHEETS_CONFIG = {
       gid: 2,
       columns: {
         ticker: 'Ticker',
+        nombre: 'Nombre',
+        divisa: 'Divisa',
         cantidad: 'Cantidad',
+        precioMedio: 'Precio Medio Compra',
+        precioActual: 'Precio Actual',
         valorEur: 'Valor Actual (EUR)',
       },
     },
     efectivo: {
       gid: 3,
       columns: {
+        cuenta: 'Cuenta / Banco',
+        divisa: 'Divisa',
+        saldo: 'Saldo',
         valorEur: 'Valor Actual (EUR)',
       },
     },

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { AddActivoModal } from '../components/AddActivoModal'
 import { usePortfolio } from '../context/PortfolioContext'
 import { useLiveQuotes } from '../hooks/useLiveQuotes'
+import { usePortfolioSheet } from '../hooks/usePortfolioSheet'
+import type { SheetHolding } from '../data/portfolioSheet'
 import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
 import {
   convertAmount,
@@ -14,7 +16,12 @@ import {
   type ActivoTipo,
   type Holding,
 } from '../types/portfolio'
+import './Movimientos.css'
 import './Portfolio.css'
+
+function isSheet(h: Holding): h is SheetHolding {
+  return (h as SheetHolding).origen === 'sheets'
+}
 
 type PortfolioFilter =
   | 'todo'
@@ -31,7 +38,7 @@ const FILTERS: { id: PortfolioFilter; label: string }[] = [
   { id: 'cripto', label: 'Criptomonedas' },
 ]
 
-const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono']
+const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono', 'otro']
 
 function matchesFilter(h: Holding, filter: PortfolioFilter): boolean {
   switch (filter) {
@@ -99,12 +106,25 @@ function readDisplayCurrency(): DisplayCurrency {
 
 export function Portfolio() {
   const { holdings, addHolding, removeHolding } = usePortfolio()
+  const sheet = usePortfolioSheet()
   const [modalOpen, setModalOpen] = useState(false)
   const [filter, setFilter] = useState<PortfolioFilter>('todo')
   const [displayCurrency, setDisplayCurrency] =
     useState<DisplayCurrency>(readDisplayCurrency)
   const [rates, setRates] = useState<Record<string, number>>({ EUR: 1 })
-  const { quotes, tickAt } = useLiveQuotes(holdings)
+  const sheetSymbols = useMemo(
+    () => new Set(sheet.holdings.map((h) => h.symbol.toUpperCase())),
+    [sheet.holdings],
+  )
+  const manual = useMemo(
+    () => holdings.filter((h) => !sheetSymbols.has(h.symbol.toUpperCase())),
+    [holdings, sheetSymbols],
+  )
+  const allHoldings = useMemo(
+    () => [...sheet.holdings, ...manual],
+    [sheet.holdings, manual],
+  )
+  const { quotes, tickAt } = useLiveQuotes(manual)
 
   useEffect(() => {
     let cancelled = false
@@ -132,8 +152,8 @@ export function Portfolio() {
   }
 
   const filtered = useMemo(
-    () => holdings.filter((h) => matchesFilter(h, filter)),
-    [holdings, filter],
+    () => allHoldings.filter((h) => matchesFilter(h, filter)),
+    [allHoldings, filter],
   )
 
   const grouped = useMemo(() => {
@@ -161,6 +181,11 @@ export function Portfolio() {
     let sum = 0
     let hasAny = false
     for (const h of filtered) {
+      if (isSheet(h)) {
+        sum += convertAmount(h.valorEur, 'EUR', displayCurrency, rates, displayCurrency)
+        hasAny = true
+        continue
+      }
       const q = quotes[h.id]
       if (h.tipo === 'divisa') {
         sum += convertAmount(
@@ -209,9 +234,27 @@ export function Portfolio() {
           <p className="page__eyebrow">{APP_NAME}</p>
           <h1>Portfolio</h1>
           <p className="page__lead">
-            Introduce unidades (también decimales, p. ej. 3,42 acciones) y el
-            valor se calcula con el precio actual.
+            Posiciones de tu hoja de patrimonio. El valor es el de la hoja.
           </p>
+          <div className="movimientos__sync">
+            <span className={`movimientos__sync-status is-${sheet.status}`}>
+              {sheet.status === 'loading'
+                ? 'Sincronizando hoja…'
+                : sheet.status === 'error'
+                  ? (sheet.error ?? 'No se pudo leer la hoja')
+                  : sheet.fetchedAt
+                    ? `Hoja de patrimonio · ${new Date(sheet.fetchedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+                    : 'Hoja de patrimonio'}
+            </span>
+            <button
+              type="button"
+              className="movimientos__sync-btn"
+              onClick={() => void sheet.refresh()}
+              disabled={sheet.status === 'loading'}
+            >
+              Actualizar
+            </button>
+          </div>
         </div>
         <label className="portfolio__fx">
           <span className="portfolio__fx-label">Divisa</span>
@@ -246,7 +289,7 @@ export function Portfolio() {
         ))}
       </div>
 
-      {holdings.length > 0 ? (
+      {allHoldings.length > 0 ? (
         <div className="portfolio__summary">
           <div>
             <span className="portfolio__summary-label">
@@ -259,20 +302,21 @@ export function Portfolio() {
             </strong>
           </div>
           <p className="portfolio__live" aria-live="polite">
-            En vivo · {clock}
+            {sheet.holdings.length > 0 ? 'Valor de la hoja' : `En vivo · ${clock}`}
           </p>
         </div>
       ) : null}
 
-      {holdings.length === 0 ? (
+      {allHoldings.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state__icon" aria-hidden="true">
             ◇
           </div>
-          <h2>Portfolio vacío</h2>
+          <h2>{sheet.status === 'loading' ? 'Leyendo la hoja…' : 'Portfolio vacío'}</h2>
           <p>
-            Pulsa + para añadir unidades de un activo (acciones, cash o
-            cripto).
+            {sheet.status === 'error'
+              ? (sheet.error ?? 'No se pudo leer la hoja de patrimonio.')
+              : 'Las posiciones salen de la hoja de patrimonio. También puedes pulsar + para añadir una a mano.'}
           </p>
         </div>
       ) : filtered.length === 0 ? (
@@ -290,7 +334,8 @@ export function Portfolio() {
               <h2>{TIPO_LABELS[group.tipo]}</h2>
               <ul className="holding-list">
                 {group.items.map((h) => {
-                  const q = quotes[h.id]
+                  const fromSheet = isSheet(h)
+                  const q = fromSheet ? undefined : quotes[h.id]
                   const unitNative =
                     h.tipo === 'divisa' ? 1 : (q?.price ?? h.precioMedio)
                   const nativeCurrency =
@@ -298,8 +343,17 @@ export function Portfolio() {
                       ? h.symbol.toUpperCase()
                       : (q?.currency ?? h.moneda)
 
-                  const unitDisplay =
-                    unitNative == null
+                  const unitDisplay = fromSheet
+                    ? h.cantidad > 0
+                      ? convertAmount(
+                          h.valorEur,
+                          'EUR',
+                          displayCurrency,
+                          rates,
+                          displayCurrency,
+                        ) / h.cantidad
+                      : undefined
+                    : unitNative == null
                       ? undefined
                       : h.tipo === 'divisa'
                         ? convertAmount(
@@ -317,8 +371,15 @@ export function Portfolio() {
                             displayCurrency,
                           )
 
-                  const valorDisplay =
-                    unitNative == null
+                  const valorDisplay = fromSheet
+                    ? convertAmount(
+                        h.valorEur,
+                        'EUR',
+                        displayCurrency,
+                        rates,
+                        displayCurrency,
+                      )
+                    : unitNative == null
                       ? undefined
                       : h.tipo === 'divisa'
                         ? convertAmount(
@@ -341,7 +402,7 @@ export function Portfolio() {
                     change == null ? '' : change >= 0 ? 'is-up' : 'is-down'
 
                   return (
-                    <li key={h.id} className="holding-row">
+                    <li key={h.id} className={`holding-row${fromSheet ? ' holding-row--sheet' : ''}`}>
                       <div className="holding-row__main">
                         <span className="holding-row__symbol">{h.symbol}</span>
                         <span className="holding-row__name">{h.name}</span>
@@ -383,14 +444,16 @@ export function Portfolio() {
                           <span>—</span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="holding-row__remove"
-                        aria-label={`Eliminar ${h.name}`}
-                        onClick={() => removeHolding(h.id)}
-                      >
-                        ×
-                      </button>
+                      {fromSheet ? null : (
+                        <button
+                          type="button"
+                          className="holding-row__remove"
+                          aria-label={`Eliminar ${h.name}`}
+                          onClick={() => removeHolding(h.id)}
+                        >
+                          ×
+                        </button>
+                      )}
                     </li>
                   )
                 })}
