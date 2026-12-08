@@ -22,6 +22,8 @@ type Props = {
   overlayColor?: string
   primaryTipLabel?: string
   overlayTipLabel?: string
+  /** Sustituye la escala automática. Lo usa Ajustar en patrimonio. */
+  yDomain?: { min: number; max: number }
 }
 
 export function EvolutionChart({
@@ -35,6 +37,7 @@ export function EvolutionChart({
   overlayColor,
   primaryTipLabel,
   overlayTipLabel,
+  yDomain,
 }: Props) {
   const gid = `evo${useId().replace(/:/g, '')}`
   const hasOverlay =
@@ -75,7 +78,10 @@ export function EvolutionChart({
     ...points.map((p) => p.value),
     ...(overlayAligned?.map((p) => p.value) ?? []),
   ]
-  const { min, max } = domain(values, baselineZero)
+  const { min, max } =
+    yDomain && Number.isFinite(yDomain.min) && Number.isFinite(yDomain.max)
+      ? yDomain
+      : domain(values, baselineZero)
   const plotW = VB_W - PAD_L - PAD_R
   const plotH = VB_H - PAD_T - PAD_B
   const span = max - min || 1
@@ -322,7 +328,7 @@ export function EvolutionChart({
             0
           </AxisText>
         ) : (
-          <AxisText x={PAD_L} y={PAD_T + plotH + 12} anchor="start">
+          <AxisText x={PAD_L} y={PAD_T + plotH - 6} anchor="start">
             {formatAxis(min)}
           </AxisText>
         )}

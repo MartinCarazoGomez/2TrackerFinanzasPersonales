@@ -278,8 +278,10 @@ const PatrimonioCard = memo(function PatrimonioCard({
   color: string
 }) {
   const [preset, setPreset] = useState<RangePresetId>('3m')
+  const [ajustar, setAjustar] = useState(false)
   const bounds = presetBounds(preset, todayISO(), model.earliest)
   const points = seriesFor(model, 'patrimonio', bounds.from, bounds.to)
+  const yDomain = ajustar ? thousandDomain(points) : undefined
   const primary = totalOf(points, 'level')
   const delta =
     points.length >= 2 ? points[points.length - 1].value - points[0].value : 0
@@ -293,8 +295,19 @@ const PatrimonioCard = memo(function PatrimonioCard({
   return (
     <article className="evo-card evo-card--patrimonio">
       <div className="evo-card__top">
-        <div>
+        <div className="evo-card__heading">
           <h2>Patrimonio</h2>
+          <button
+            type="button"
+            className={`flow-switch${ajustar ? ' is-on' : ''}`}
+            aria-pressed={ajustar}
+            onClick={() => setAjustar((on) => !on)}
+          >
+            Ajustar
+            <span className="flow-switch__track" aria-hidden="true">
+              <span className="flow-switch__knob" />
+            </span>
+          </button>
         </div>
         <div className="evo-card__metric">
           <strong className="evo-card__value">{format(primary)}</strong>
@@ -322,7 +335,12 @@ const PatrimonioCard = memo(function PatrimonioCard({
         points={points}
         color={color}
         formatValue={format}
-        ariaLabel={`Patrimonio. ${presetTitle(preset)}. ${format(primary)}`}
+        yDomain={yDomain}
+        ariaLabel={`Patrimonio. ${presetTitle(preset)}. ${format(primary)}${
+          yDomain
+            ? `. Escala de ${format(yDomain.min)} a ${format(yDomain.max)}`
+            : ''
+        }`}
       />
 
       {isEmpty ? (
@@ -352,6 +370,20 @@ const PatrimonioCard = memo(function PatrimonioCard({
     </article>
   )
 })
+
+/** Límites al millar inferior del mínimo y al millar superior del máximo. */
+function thousandDomain(points: SeriesPoint[]): { min: number; max: number } {
+  if (points.length === 0) return { min: 0, max: 1000 }
+  const dataMin = Math.min(...points.map((point) => point.value))
+  const dataMax = Math.max(...points.map((point) => point.value))
+  let min = Math.floor(dataMin / 1000) * 1000
+  let max = Math.ceil(dataMax / 1000) * 1000
+  if (max <= min) {
+    min -= 1000
+    max += 1000
+  }
+  return { min, max }
+}
 
 function totalOf(points: SeriesPoint[], mode: 'sum' | 'level'): number {
   if (points.length === 0) return 0
