@@ -313,7 +313,10 @@
 }
 
 .holding-card__return {
+  appearance: none;
   border: 0;
+  outline: none;
+  box-shadow: none;
   cursor: pointer;
   font-family: inherit;
   font-size: 0.74rem;
@@ -324,6 +327,12 @@
   border-radius: 999px;
   background: var(--bg);
   color: var(--muted);
+}
+
+.holding-card__return:focus,
+.holding-card__return:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .holding-card__return.is-up {
