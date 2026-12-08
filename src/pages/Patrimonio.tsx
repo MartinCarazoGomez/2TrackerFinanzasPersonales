@@ -88,7 +88,7 @@ function usePortfolioSnapshot(holdings: Holding[]): LiveQuoteMap {
 
 export function Patrimonio() {
   const { accent } = useTheme()
-  const { movimientos } = useMovimientos()
+  const { movimientos, devengos } = useMovimientos()
   const { holdings } = usePortfolio()
   const sheet = usePatrimonioSheet()
   const snapshot = usePortfolioSnapshot(sheet.steps ? [] : holdings)
@@ -140,6 +140,22 @@ export function Patrimonio() {
     [movimientos, assets, displayCurrency, rates, sheet.steps],
   )
 
+  const accrualModel = useMemo(
+    () =>
+      buildPatrimonioModel(
+        devengos.map((item) => ({
+          fecha: item.fecha,
+          tipo: item.tipo,
+          cantidad: item.cantidad,
+          currency: item.currency,
+        })),
+        [],
+        displayCurrency,
+        rates,
+      ),
+    [devengos, displayCurrency, rates],
+  )
+
   const syncLabel =
     sheet.status === 'loading'
       ? 'Sincronizando hoja…'
@@ -169,7 +185,7 @@ export function Patrimonio() {
         </div>
       </header>
 
-      <FlowCard model={model} format={format} />
+      <FlowCard model={model} accrual={accrualModel} format={format} />
       <PatrimonioCard
         model={model}
         format={format}
@@ -181,15 +197,19 @@ export function Patrimonio() {
 
 const FlowCard = memo(function FlowCard({
   model,
+  accrual,
   format,
 }: {
   model: PatrimonioModel
+  accrual: PatrimonioModel
   format: (n: number) => string
 }) {
   const [preset, setPreset] = useState<RangePresetId>('3m')
-  const bounds = presetBounds(preset, todayISO(), model.earliest)
-  const ingresos = seriesFor(model, 'ingreso', bounds.from, bounds.to)
-  const gastos = seriesFor(model, 'gasto', bounds.from, bounds.to)
+  const [devengados, setDevengados] = useState(false)
+  const source = devengados ? accrual : model
+  const bounds = presetBounds(preset, todayISO(), source.earliest)
+  const ingresos = seriesFor(source, 'ingreso', bounds.from, bounds.to)
+  const gastos = seriesFor(source, 'gasto', bounds.from, bounds.to)
   const totalIngresos = totalOf(ingresos, 'sum')
   const totalGastos = totalOf(gastos, 'sum')
   const empty = totalIngresos === 0 && totalGastos === 0
@@ -197,7 +217,20 @@ const FlowCard = memo(function FlowCard({
   return (
     <article className="evo-card evo-card--flow">
       <div className="evo-card__top evo-card__top--stack">
-        <h2>Ingresos y gastos</h2>
+        <div className="evo-card__title-row">
+          <h2>Ingresos y gastos</h2>
+          <button
+            type="button"
+            className={`flow-switch${devengados ? ' is-on' : ''}`}
+            aria-pressed={devengados}
+            onClick={() => setDevengados((on) => !on)}
+          >
+            Devengados
+            <span className="flow-switch__track" aria-hidden="true">
+              <span className="flow-switch__knob" />
+            </span>
+          </button>
+        </div>
         <div className="evo-card__metrics">
           <div className="evo-card__metric-line evo-card__metric-line--ingreso">
             <span>Ingresos</span>
@@ -221,11 +254,15 @@ const FlowCard = memo(function FlowCard({
         overlayTipLabel="Gastos"
         formatValue={format}
         baselineZero
-        ariaLabel={`Ingresos y gastos. ${presetTitle(preset)}. Ingresos ${format(totalIngresos)}. Gastos ${format(totalGastos)}`}
+        ariaLabel={`Ingresos y gastos${devengados ? ' devengados' : ''}. ${presetTitle(preset)}. Ingresos ${format(totalIngresos)}. Gastos ${format(totalGastos)}`}
       />
 
       {empty ? (
-        <p className="evo-card__note">Sin movimientos en este periodo.</p>
+        <p className="evo-card__note">
+          {devengados
+            ? 'Sin devengos en este periodo.'
+            : 'Sin movimientos en este periodo.'}
+        </p>
       ) : null}
     </article>
   )
