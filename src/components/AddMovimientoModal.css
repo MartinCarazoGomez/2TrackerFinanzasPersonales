@@ -188,6 +188,374 @@
   filter: brightness(0.95);
 }
 
+.wizard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.wizard-heading h2 {
+  font-size: 1.2rem;
+}
+
+.wizard-back {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.05rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.wizard-dots {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.wizard-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.wizard-dot.is-done {
+  background: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.wizard-dot.is-active {
+  width: 1.1rem;
+  background: var(--accent);
+}
+
+.wizard-tipo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.35rem 0 0.5rem;
+}
+
+.wizard-tipo__btn {
+  border: 0;
+  border-radius: 1rem;
+  padding: 1.15rem 1rem;
+  font-size: 1.15rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.wizard-tipo__btn.is-gasto {
+  background: #be123c14;
+  color: #be123c;
+}
+
+.wizard-tipo__btn.is-ingreso {
+  background: #15803d14;
+  color: #15803d;
+}
+
+.wizard-tipo__btn.is-transfer {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.wizard-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-transfer__hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.wizard-transfer__block h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.wizard-transfer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wizard-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.5rem 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wizard-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.wizard-transfer__picked {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.wizard-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-dates__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  background: var(--bg);
+}
+
+.wizard-dates__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.wizard-dates__copy strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.wizard-dates__copy span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.wizard-dates__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.wizard-dates__field input {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wizard-dates__rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.wizard-submit {
+  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 0.95rem;
+  padding: 0.95rem 1rem;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.wizard-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wizard-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-amount__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.wizard-amount__value {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.wizard-amount__fx select {
+  appearance: none;
+  min-width: 4.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 750;
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.numpad__key {
+  border: 0;
+  border-radius: 0.9rem;
+  min-height: 3.15rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.numpad__key.is-back {
+  font-size: 1.1rem;
+}
+
+.wizard-next {
+  align-self: flex-end;
+  width: 3.4rem;
+  height: 3.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px color-mix(in srgb, #16a34a 35%, transparent);
+}
+
+.wizard-next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.wizard-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wizard-text__field textarea {
+  width: 100%;
+  min-height: 7.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.wizard-text__field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.wizard-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.wizard-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: min(42dvh, 360px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wizard-option {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wizard-option:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.wizard-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.wizard-custom input {
+  width: 100%;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (min-width: 720px) {
   .modal-root {
     place-items: center;

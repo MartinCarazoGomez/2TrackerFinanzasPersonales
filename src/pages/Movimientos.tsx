@@ -147,6 +147,7 @@ export function Movimientos() {
       <AddMovimientoModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        movimientos={movimientos}
         onSave={addMovimiento}
       />
     </section>

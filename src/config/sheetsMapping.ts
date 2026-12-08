@@ -164,6 +164,16 @@ export const SHEETS_CONFIG = {
   },
 
   /**
+   * Pestaña Listas (misma hoja Gastos Martin).
+   * Bancos para Transferencia De / Hasta: columna J (J2:J100).
+   */
+  listas: {
+    gid: 3,
+    sheetName: 'Listas',
+    bancosRange: 'J2:J100',
+  },
+
+  /**
    * Hoja aparte: seguimiento de patrimonio (posiciones + historial).
    * https://docs.google.com/spreadsheets/d/1oa4b3TcJEiLgHUS3rEp-pyGy8P5QnQ3CebBwNJ7TQM8
    */

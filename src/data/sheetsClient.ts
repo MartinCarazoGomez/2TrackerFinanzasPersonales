@@ -90,6 +90,28 @@ function stableId(parts: string[]): string {
 
 export type SheetsMovimiento = Movimiento & { source: 'sheets' }
 
+/** Bancos de Listas!J2:J100 (orden de la hoja, sin vacíos). */
+export async function fetchBancosFromListas(): Promise<string[]> {
+  const id = SHEETS_CONFIG.spreadsheetId
+  const { gid, bancosRange } = SHEETS_CONFIG.listas
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&range=${encodeURIComponent(bancosRange)}&t=${Date.now()}`
+  const res = await fetch(url, { cache: 'no-store' })
+  if (!res.ok) throw new Error(`Sheets Listas HTTP ${res.status}`)
+  const rows = parseCsv(await res.text())
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const row of rows) {
+    const value = (row[0] ?? '').trim()
+    if (!value) continue
+    if (norm(value) === 'bancos') continue
+    const key = norm(value)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(value)
+  }
+  return out
+}
+
 export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> {
   const cfg = SHEETS_CONFIG.movimientos
   const csv = await fetchSheetCsv(cfg.gid)
