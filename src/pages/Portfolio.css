@@ -313,6 +313,9 @@
 }
 
 .holding-card__return {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
   font-size: 0.74rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;

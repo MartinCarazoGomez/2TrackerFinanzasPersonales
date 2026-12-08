@@ -248,6 +248,12 @@ export function Portfolio() {
     }
   }
 
+  function toggleMetricKind() {
+    const span = metric.slice(0, metric.lastIndexOf('-'))
+    const next = (metric.endsWith('-abs') ? `${span}-rel` : `${span}-abs`) as MetricId
+    onMetric(next)
+  }
+
   const grouped = useMemo(() => {
     return BUCKETS.map((bucket) => ({
       ...bucket,
@@ -509,7 +515,18 @@ export function Portfolio() {
                         <span className="holding-card__unit">{unitWord(h)}</span>
                       </div>
                       <div className="holding-card__side">
-                        <span className={`holding-card__return is-${dir}`}>{returnText}</span>
+                        <button
+                          type="button"
+                          className={`holding-card__return is-${dir}`}
+                          aria-label={
+                            kind === 'abs'
+                              ? 'Ver el retorno en porcentaje'
+                              : 'Ver el retorno en euros'
+                          }
+                          onClick={toggleMetricKind}
+                        >
+                          {returnText}
+                        </button>
                         {fromSheet ? null : (
                           <button
                             type="button"
