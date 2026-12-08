@@ -6,6 +6,8 @@ export type SheetHolding = Holding & {
   origen: 'sheets'
   /** Valor Actual (EUR) de la hoja. */
   valorEur: number
+  /** Coste en euros, a precio medio de las compras. */
+  costeEur: number | null
 }
 
 type Row = Record<string, string>
@@ -51,6 +53,7 @@ function holding(input: {
   precioMedio: number
   moneda: string
   valorEur: number
+  costeEur: number
   nota?: string
 }): SheetHolding | null {
   if (!input.symbol || !Number.isFinite(input.cantidad) || input.cantidad <= 0) return null
@@ -67,7 +70,16 @@ function holding(input: {
     creadoEn: '1970-01-01T00:00:00.000Z',
     origen: 'sheets',
     valorEur,
+    costeEur: Number.isFinite(input.costeEur) && input.costeEur > 0 ? input.costeEur : null,
   }
+}
+
+function costeOf(row: Row, costeKey: string | undefined, gainKey: string, valor: number): number {
+  const coste = costeKey ? num(row[costeKey]) : NaN
+  if (Number.isFinite(coste) && coste > 0) return coste
+  const gain = num(row[gainKey])
+  if (Number.isFinite(gain) && Number.isFinite(valor)) return valor - gain
+  return NaN
 }
 
 export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
@@ -93,6 +105,7 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: num(row[pos.precioMedio]),
       moneda: row[pos.divisa] ?? 'EUR',
       valorEur: num(row[pos.valorEur]),
+      costeEur: costeOf(row, pos.costeEur, pos.gananciaEur, num(row[pos.valorEur])),
       nota: row.Notas,
     })
     if (item) out.push(item)
@@ -110,6 +123,7 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: num(row[cry.precioMedio]),
       moneda: row[cry.divisa] ?? 'USD',
       valorEur: num(row[cry.valorEur]),
+      costeEur: costeOf(row, undefined, cry.gananciaEur, num(row[cry.valorEur])),
       nota: row.Notas,
     })
     if (item) out.push(item)
@@ -128,6 +142,7 @@ export async function fetchPortfolioSheet(): Promise<SheetHolding[]> {
       precioMedio: 1,
       moneda: divisa,
       valorEur: num(row[cash.valorEur]),
+      costeEur: NaN,
     })
     if (item) out.push(item)
   }

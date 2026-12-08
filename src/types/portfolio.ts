@@ -38,5 +38,5 @@ export const TIPO_LABELS: Record<ActivoTipo, string> = {
   crypto: 'Cripto',
   divisa: 'Divisa',
   bono: 'Bono',
-  otro: 'Otro',
+  otro: 'Private Markets',
 }
