@@ -1,17 +1,27 @@
 export type MovimientoTipo = 'ingreso' | 'gasto'
 
-export type CategoriaGasto =
-  | 'comida'
-  | 'bebida'
+/** Coincide con la columna “Qué” de la hoja (mismas para gasto e ingreso). */
+export type Categoria =
+  | 'alimento'
+  | 'cafe'
+  | 'supermercado'
   | 'transporte'
-  | 'vivienda'
+  | 'moto'
+  | 'deporte'
+  | 'ingresos'
+  | 'venta_acciones'
+  | 'compra_acciones'
+  | 'regalo'
+  | 'casa'
   | 'ocio'
-  | 'salud'
-  | 'otros'
+  | 'viajes'
+  | 'suscripciones'
+  | 'otro'
 
-export type CategoriaIngreso = 'salario' | 'freelance' | 'regalo' | 'otros'
-
-export type Categoria = CategoriaGasto | CategoriaIngreso
+/** @deprecated Alias: ya no hay categorías distintas por tipo. */
+export type CategoriaGasto = Categoria
+/** @deprecated Alias: ya no hay categorías distintas por tipo. */
+export type CategoriaIngreso = Categoria
 
 export type DaysRule = 'all_days' | 'weekdays_only'
 

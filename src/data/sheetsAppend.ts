@@ -5,18 +5,23 @@ import type { Categoria, Movimiento, MovimientoTipo } from '../types/movimientos
 const URL_KEY = `${APP_STORAGE_PREFIX}-sheets-append-url`
 const TOKEN_KEY = `${APP_STORAGE_PREFIX}-sheets-append-token`
 
-/** Valores de “Qué” que la hoja ya reconoce. */
+/** Valores exactos de “Qué” en la hoja. */
 const QUE_BY_CATEGORIA: Record<Categoria, string> = {
-  comida: 'Alimento',
-  bebida: 'Café / Tomar algo',
+  alimento: 'Alimento',
+  cafe: 'Café / Tomar algo',
+  supermercado: 'Supermercado',
   transporte: 'Transporte',
-  vivienda: 'Housing',
-  ocio: 'Deporte',
-  salud: 'Health',
-  otros: 'Other',
-  salario: 'Salary',
-  freelance: 'Freelance',
-  regalo: 'Gift',
+  moto: 'Moto',
+  deporte: 'Deporte',
+  ingresos: 'Ingresos',
+  venta_acciones: 'Venta Acciones',
+  compra_acciones: 'Compra Acciones',
+  regalo: 'Regalo',
+  casa: 'Casa',
+  ocio: 'Ocio',
+  viajes: 'Viajes',
+  suscripciones: 'Suscripciones',
+  otro: 'Otro',
 }
 
 export type SheetsAppendConfig = {

@@ -25,7 +25,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
   useBodyScrollLock(open)
   const [tipo, setTipo] = useState<MovimientoTipo>('gasto')
   const [cantidad, setCantidad] = useState('')
-  const [categoria, setCategoria] = useState<Categoria>('comida')
+  const [categoria, setCategoria] = useState<Categoria>('alimento')
   const [fecha, setFecha] = useState(todayISO)
   const [nota, setNota] = useState('')
 
@@ -35,7 +35,7 @@ export function AddMovimientoModal({ open, onClose, onSave }: Props) {
     if (!open) return
     setTipo('gasto')
     setCantidad('')
-    setCategoria('comida')
+    setCategoria('alimento')
     setFecha(todayISO())
     setNota('')
   }, [open])
