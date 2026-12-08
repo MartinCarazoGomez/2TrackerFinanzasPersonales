@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { getCategoriaMeta } from '../data/categorias'
+import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { formatFecha, formatMoney } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import type { Movimiento } from '../types/movimientos'
@@ -11,7 +11,15 @@ type Props = {
 
 export function MovimientoRow({ movimiento }: Props) {
   const meta = getCategoriaMeta(movimiento.tipo, movimiento.categoria)
-  const Icon = meta.icon
+  const Icon = resolveMovimientoIcon({
+    tipo: movimiento.tipo,
+    categoria: movimiento.categoria,
+    merchant: movimiento.merchant,
+    description: movimiento.description,
+    subcategory: movimiento.subcategory,
+    detail: movimiento.detail,
+    categoryGroup: movimiento.categoryGroup,
+  })
   const isIngreso = movimiento.tipo === 'ingreso'
   const personas = movimiento.personas ?? []
   const pendientes = personas.filter(

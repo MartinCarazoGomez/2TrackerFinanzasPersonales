@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { SiNoToggle } from '../components/SiNoToggle'
 import { useMovimientos } from '../context/MovimientosContext'
-import { getCategoriaMeta } from '../data/categorias'
+import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
@@ -27,7 +27,15 @@ export function MovimientoDetalle() {
 
   const movimientoId = movimiento.id
   const meta = getCategoriaMeta(movimiento.tipo, movimiento.categoria)
-  const Icon = meta.icon
+  const Icon = resolveMovimientoIcon({
+    tipo: movimiento.tipo,
+    categoria: movimiento.categoria,
+    merchant: movimiento.merchant,
+    description: movimiento.description,
+    subcategory: movimiento.subcategory,
+    detail: movimiento.detail,
+    categoryGroup: movimiento.categoryGroup,
+  })
   const isGasto = movimiento.tipo === 'gasto'
   const personas = movimiento.personas ?? []
   const line = formatMovimientoLine({

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { PeriodList } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
-import { getCategoriaMeta } from '../data/categorias'
+import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { groupByMonthAndWeek } from '../lib/groupByPeriod'
@@ -113,7 +113,15 @@ export function Devengados() {
 
 function DevengoRow({ d }: { d: Devengo }) {
   const meta = getCategoriaMeta(d.tipo, d.categoria)
-  const Icon = meta.icon
+  const Icon = resolveMovimientoIcon({
+    tipo: d.tipo,
+    categoria: d.categoria,
+    merchant: d.merchant,
+    description: d.description,
+    subcategory: d.subcategory,
+    detail: d.detail,
+    categoryGroup: d.categoryGroup,
+  })
   const line =
     formatMovimientoLine({
       merchant: d.merchant,
