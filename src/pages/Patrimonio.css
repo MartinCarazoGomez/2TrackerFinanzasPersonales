@@ -19,12 +19,55 @@
   box-shadow: inset 3px 0 0 #15803d;
 }
 
+.evo-card--flow {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, #15803d 55%, #be123c);
+}
+
 .evo-card__top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.evo-card__top--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+
+.evo-card__metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.evo-card__metric-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.evo-card__metric-line span {
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.evo-card__metric-line strong {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.evo-card__metric-line--ingreso strong {
+  color: #15803d;
+}
+
+.evo-card__metric-line--gasto strong {
+  color: #be123c;
 }
 
 .evo-card h2 {

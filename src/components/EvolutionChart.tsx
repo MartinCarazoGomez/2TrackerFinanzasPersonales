@@ -17,6 +17,11 @@ type Props = {
   /** Rellena hasta cero. Gastos e ingresos. */
   baselineZero?: boolean
   emptyLabel?: string
+  /** Segunda serie superpuesta (p. ej. gastos sobre ingresos). */
+  overlayPoints?: SeriesPoint[]
+  overlayColor?: string
+  primaryTipLabel?: string
+  overlayTipLabel?: string
 }
 
 export function EvolutionChart({
@@ -26,9 +31,24 @@ export function EvolutionChart({
   ariaLabel,
   baselineZero = false,
   emptyLabel = 'Sin datos en este periodo.',
+  overlayPoints,
+  overlayColor,
+  primaryTipLabel,
+  overlayTipLabel,
 }: Props) {
   const gid = `evo${useId().replace(/:/g, '')}`
-  const signature = points.map((p) => `${p.date}:${p.value.toFixed(2)}`).join('|')
+  const hasOverlay =
+    Array.isArray(overlayPoints) &&
+    overlayPoints.length > 0 &&
+    Boolean(overlayColor)
+
+  const signature = [
+    points.map((p) => `${p.date}:${p.value.toFixed(2)}`).join('|'),
+    hasOverlay
+      ? overlayPoints!.map((p) => `${p.date}:${p.value.toFixed(2)}`).join('|')
+      : '',
+  ].join('||')
+
   const [cursor, setCursor] = useState<{ sig: string; index: number | null }>({
     sig: '',
     index: null,
@@ -47,7 +67,14 @@ export function EvolutionChart({
     )
   }
 
-  const values = points.map((p) => p.value)
+  const overlayAligned = hasOverlay
+    ? alignOverlay(points, overlayPoints!)
+    : null
+
+  const values = [
+    ...points.map((p) => p.value),
+    ...(overlayAligned?.map((p) => p.value) ?? []),
+  ]
   const { min, max } = domain(values, baselineZero)
   const plotW = VB_W - PAD_L - PAD_R
   const plotH = VB_H - PAD_T - PAD_B
@@ -59,21 +86,16 @@ export function EvolutionChart({
     return PAD_L + (i / (points.length - 1)) * plotW
   }
 
-  const lineCoords =
-    points.length === 1
-      ? [
-          { x: PAD_L, y: yOf(points[0].value) },
-          { x: VB_W - PAD_R, y: yOf(points[0].value) },
-        ]
-      : points.map((p, i) => ({ x: xOf(i), y: yOf(p.value) }))
-
-  const line = lineCoords
-    .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-    .join(' ')
-  const baseY = baselineZero ? yOf(0) : PAD_T + plotH
-  const last = lineCoords[lineCoords.length - 1]
-  const first = lineCoords[0]
-  const area = `${line} L${last.x.toFixed(1)} ${baseY.toFixed(1)} L${first.x.toFixed(1)} ${baseY.toFixed(1)} Z`
+  const primaryPath = buildPaths(points, xOf, yOf, baselineZero ? yOf(0) : PAD_T + plotH)
+  const overlayPath =
+    overlayAligned && overlayColor
+      ? buildPaths(
+          overlayAligned,
+          xOf,
+          yOf,
+          baselineZero ? yOf(0) : PAD_T + plotH,
+        )
+      : null
 
   const dataMin = Math.min(...values)
   const dataMax = Math.max(...values)
@@ -81,7 +103,8 @@ export function EvolutionChart({
   const yMin = yOf(dataMin)
   const showMin = dataMax !== dataMin && Math.abs(yMax - yMin) > 26
   const zeroY = yOf(0)
-  const showZero = min < 0 && max > 0 && Math.abs(zeroY - yMax) > 14 && Math.abs(zeroY - yMin) > 14
+  const showZero =
+    min < 0 && max > 0 && Math.abs(zeroY - yMax) > 14 && Math.abs(zeroY - yMin) > 14
 
   const labelIndexes = pickLabelIndexes(points.length)
   const marker = active ?? points.length - 1
@@ -121,6 +144,8 @@ export function EvolutionChart({
   }
 
   const tip = active != null ? points[active] : null
+  const tipOverlay =
+    active != null && overlayAligned ? overlayAligned[active] : null
   const tipX = tip ? (xOf(active ?? 0) / VB_W) * 100 : 0
   const tipY = tip ? (yOf(tip.value) / VB_H) * 100 : 0
   const xShift =
@@ -153,10 +178,16 @@ export function EvolutionChart({
         onKeyDown={onKeyDown}
       >
         <defs>
-          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.34" />
-            <stop offset="100%" stopColor={color} stopOpacity="0.03" />
+          <linearGradient id={`${gid}-a`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.02" />
           </linearGradient>
+          {overlayColor ? (
+            <linearGradient id={`${gid}-b`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={overlayColor} stopOpacity="0.26" />
+              <stop offset="100%" stopColor={overlayColor} stopOpacity="0.02" />
+            </linearGradient>
+          ) : null}
         </defs>
 
         {[0, 0.5, 1].map((t) => {
@@ -190,9 +221,17 @@ export function EvolutionChart({
           />
         )}
 
-        <path d={area} fill={`url(#${gid})`} aria-hidden="true" />
+        <path d={primaryPath.area} fill={`url(#${gid}-a)`} aria-hidden="true" />
+        {overlayPath && overlayColor ? (
+          <path
+            d={overlayPath.area}
+            fill={`url(#${gid}-b)`}
+            aria-hidden="true"
+          />
+        ) : null}
+
         <path
-          d={line}
+          d={primaryPath.line}
           fill="none"
           stroke={color}
           strokeWidth="2.25"
@@ -201,16 +240,43 @@ export function EvolutionChart({
           vectorEffect="non-scaling-stroke"
           aria-hidden="true"
         />
+        {overlayPath && overlayColor ? (
+          <path
+            d={overlayPath.line}
+            fill="none"
+            stroke={overlayColor}
+            strokeWidth="2.25"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            aria-hidden="true"
+          />
+        ) : null}
 
         {showAllDots &&
           points.map((p, i) =>
             i === marker ? null : (
               <circle
-                key={`${p.date}-${i}`}
+                key={`a-${p.date}-${i}`}
                 cx={xOf(i)}
                 cy={yOf(p.value)}
                 r="2.5"
                 fill={color}
+                aria-hidden="true"
+              />
+            ),
+          )}
+        {showAllDots &&
+          overlayAligned &&
+          overlayColor &&
+          overlayAligned.map((p, i) =>
+            i === marker ? null : (
+              <circle
+                key={`b-${p.date}-${i}`}
+                cx={xOf(i)}
+                cy={yOf(p.value)}
+                r="2.5"
+                fill={overlayColor}
                 aria-hidden="true"
               />
             ),
@@ -241,6 +307,18 @@ export function EvolutionChart({
           vectorEffect="non-scaling-stroke"
           aria-hidden="true"
         />
+        {overlayAligned && overlayColor ? (
+          <circle
+            cx={xOf(marker)}
+            cy={yOf(overlayAligned[marker].value)}
+            r="5"
+            fill="var(--surface)"
+            stroke={overlayColor}
+            strokeWidth="2.5"
+            vectorEffect="non-scaling-stroke"
+            aria-hidden="true"
+          />
+        ) : null}
 
         {dataMax !== dataMin && (
           <AxisText x={PAD_L} y={Math.max(12, yMax - 7)} anchor="start">
@@ -248,17 +326,32 @@ export function EvolutionChart({
           </AxisText>
         )}
         {showMin && (
-          <AxisText x={PAD_L} y={Math.min(VB_H - PAD_B - 2, yMin - 6)} anchor="start">
+          <AxisText
+            x={PAD_L}
+            y={Math.min(VB_H - PAD_B - 2, yMin - 6)}
+            anchor="start"
+          >
             {formatAxis(dataMin)}
           </AxisText>
         )}
 
         {labelIndexes.map((i) => {
-          const anchor = i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'
+          const anchor =
+            i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'
           const rawX = xOf(i)
-          const x = anchor === 'start' ? Math.max(rawX, 2) : anchor === 'end' ? Math.min(rawX, VB_W - 2) : rawX
+          const x =
+            anchor === 'start'
+              ? Math.max(rawX, 2)
+              : anchor === 'end'
+                ? Math.min(rawX, VB_W - 2)
+                : rawX
           return (
-            <AxisText key={`${points[i].date}-${i}`} x={x} y={VB_H - 8} anchor={anchor}>
+            <AxisText
+              key={`${points[i].date}-${i}`}
+              x={x}
+              y={VB_H - 8}
+              anchor={anchor}
+            >
               {points[i].label}
             </AxisText>
           )
@@ -276,11 +369,66 @@ export function EvolutionChart({
           }}
         >
           <span>{tip.detail}</span>
-          <strong>{formatValue(tip.value)}</strong>
+          {tipOverlay && overlayColor ? (
+            <>
+              <strong style={{ color }}>
+                {primaryTipLabel ? `${primaryTipLabel} ` : ''}
+                {formatValue(tip.value)}
+              </strong>
+              <strong style={{ color: overlayColor }}>
+                {overlayTipLabel ? `${overlayTipLabel} ` : ''}
+                {formatValue(tipOverlay.value)}
+              </strong>
+            </>
+          ) : (
+            <strong>{formatValue(tip.value)}</strong>
+          )}
         </div>
       )}
     </div>
   )
+}
+
+function alignOverlay(
+  primary: SeriesPoint[],
+  overlay: SeriesPoint[],
+): SeriesPoint[] {
+  if (overlay.length === primary.length) return overlay
+  const byDate = new Map(overlay.map((p) => [p.date, p]))
+  return primary.map((p) => {
+    const hit = byDate.get(p.date)
+    return (
+      hit ?? {
+        date: p.date,
+        label: p.label,
+        detail: p.detail,
+        value: 0,
+      }
+    )
+  })
+}
+
+function buildPaths(
+  points: SeriesPoint[],
+  xOf: (i: number) => number,
+  yOf: (v: number) => number,
+  baseY: number,
+): { line: string; area: string } {
+  const coords =
+    points.length === 1
+      ? [
+          { x: PAD_L, y: yOf(points[0].value) },
+          { x: VB_W - PAD_R, y: yOf(points[0].value) },
+        ]
+      : points.map((p, i) => ({ x: xOf(i), y: yOf(p.value) }))
+
+  const line = coords
+    .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+    .join(' ')
+  const last = coords[coords.length - 1]
+  const first = coords[0]
+  const area = `${line} L${last.x.toFixed(1)} ${baseY.toFixed(1)} L${first.x.toFixed(1)} ${baseY.toFixed(1)} Z`
+  return { line, area }
 }
 
 function AxisText({
@@ -313,7 +461,10 @@ function AxisText({
   )
 }
 
-function domain(values: number[], baselineZero: boolean): { min: number; max: number } {
+function domain(
+  values: number[],
+  baselineZero: boolean,
+): { min: number; max: number } {
   if (values.length === 0 || values.every((v) => v === 0)) return { min: 0, max: 1 }
   let min = Math.min(...values)
   let max = Math.max(...values)

@@ -74,34 +74,3 @@
   box-shadow: 0 1px 4px rgba(20, 32, 28, 0.18);
 }
 
-.range-slider__labels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  padding-top: 0.1rem;
-}
-
-@media (min-width: 420px) {
-  .range-slider__labels {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.range-slider__labels button {
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 650;
-  line-height: 1.2;
-  padding: 0.38rem 0.15rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.range-slider__labels button.is-active {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  color: var(--accent);
-}

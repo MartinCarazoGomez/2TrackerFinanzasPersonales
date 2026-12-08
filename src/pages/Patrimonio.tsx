@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { EvolutionChart } from '../components/EvolutionChart'
 import { RangeSlider } from '../components/RangeSlider'
 import { useMovimientos } from '../context/MovimientosContext'
@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useLiveQuotes, type LiveQuoteMap } from '../hooks/useLiveQuotes'
 import { usePatrimonioSheet } from '../hooks/usePatrimonioSheet'
 import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
-import { formatFecha, todayISO } from '../lib/format'
+import { todayISO } from '../lib/format'
 import {
   DISPLAY_CURRENCIES,
   convertAmount,
@@ -16,7 +16,6 @@ import {
 } from '../lib/fx'
 import {
   buildPatrimonioModel,
-  isISODate,
   presetBounds,
   presetTitle,
   seriesFor,
@@ -170,104 +169,99 @@ export function Patrimonio() {
         </div>
       </header>
 
-      <EvolutionCard
-        title="Gastos"
-        kind="gasto"
-        tone="gasto"
-        color={GASTO_COLOR}
-        mode="sum"
-        footnote="Por fecha de pago."
+      <FlowCard model={model} format={format} />
+      <PatrimonioCard
         model={model}
         format={format}
-      />
-      <EvolutionCard
-        title="Ingresos"
-        kind="ingreso"
-        tone="ingreso"
-        color={INGRESO_COLOR}
-        mode="sum"
-        footnote="Por fecha de cobro."
-        model={model}
-        format={format}
-      />
-      <EvolutionCard
-        title="Patrimonio"
-        kind="patrimonio"
-        tone="patrimonio"
         color={accent}
-        mode="level"
-        footnote={
-          model.portfolioFromSheet
-            ? 'Cierre de mercado de cada día.'
-            : 'Saldo acumulado y cartera.'
-        }
-        model={model}
-        format={format}
       />
     </section>
   )
 }
 
-const EvolutionCard = memo(function EvolutionCard({
-  title,
-  kind,
-  tone,
-  color,
-  mode,
-  footnote,
+const FlowCard = memo(function FlowCard({
   model,
   format,
 }: {
-  title: string
-  kind: 'gasto' | 'ingreso' | 'patrimonio'
-  tone: 'gasto' | 'ingreso' | 'patrimonio'
-  color: string
-  mode: 'sum' | 'level'
-  footnote: string
   model: PatrimonioModel
   format: (n: number) => string
 }) {
-  const panelId = useId()
   const [preset, setPreset] = useState<RangePresetId>('3m')
-  const [customOpen, setCustomOpen] = useState(false)
-  const initialCustom = presetBounds('3m', todayISO(), null)
-  const [customFrom, setCustomFrom] = useState(initialCustom.from)
-  const [customTo, setCustomTo] = useState(initialCustom.to)
-
   const bounds = presetBounds(preset, todayISO(), model.earliest)
-  const points = seriesFor(model, kind, bounds.from, bounds.to)
-  const primary = totalOf(points, mode)
-  const delta =
-    mode === 'level' && points.length >= 2
-      ? points[points.length - 1].value - points[0].value
-      : 0
-  const cartera =
-    kind === 'patrimonio' ? stepValue(model.portfolioSteps, bounds.to) : 0
-  const saldo =
-    kind === 'patrimonio' ? stepValue(model.cashSteps, bounds.to) : 0
-  const isEmpty =
-    mode === 'sum'
-      ? primary === 0
-      : Math.abs(primary) < 0.005 && Math.abs(cartera) < 0.005 && Math.abs(saldo) < 0.005
-
-  const customReady = isISODate(customFrom) && isISODate(customTo)
-  const customInvalid = customReady && customFrom > customTo
-  const customPoints =
-    customOpen && customReady && !customInvalid
-      ? seriesFor(model, kind, customFrom, customTo)
-      : []
-  const customPrimary = totalOf(customPoints, mode)
+  const ingresos = seriesFor(model, 'ingreso', bounds.from, bounds.to)
+  const gastos = seriesFor(model, 'gasto', bounds.from, bounds.to)
+  const totalIngresos = totalOf(ingresos, 'sum')
+  const totalGastos = totalOf(gastos, 'sum')
+  const empty = totalIngresos === 0 && totalGastos === 0
 
   return (
-    <article className={`evo-card evo-card--${tone}`}>
+    <article className="evo-card evo-card--flow">
+      <div className="evo-card__top evo-card__top--stack">
+        <h2>Ingresos y gastos</h2>
+        <div className="evo-card__metrics">
+          <div className="evo-card__metric-line evo-card__metric-line--ingreso">
+            <span>Ingresos</span>
+            <strong>{format(totalIngresos)}</strong>
+          </div>
+          <div className="evo-card__metric-line evo-card__metric-line--gasto">
+            <span>Gastos</span>
+            <strong>{format(totalGastos)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <RangeSlider value={preset} onChange={setPreset} />
+
+      <EvolutionChart
+        points={ingresos}
+        color={INGRESO_COLOR}
+        overlayPoints={gastos}
+        overlayColor={GASTO_COLOR}
+        primaryTipLabel="Ingresos"
+        overlayTipLabel="Gastos"
+        formatValue={format}
+        baselineZero
+        ariaLabel={`Ingresos y gastos. ${presetTitle(preset)}. Ingresos ${format(totalIngresos)}. Gastos ${format(totalGastos)}`}
+      />
+
+      {empty ? (
+        <p className="evo-card__note">Sin movimientos en este periodo.</p>
+      ) : null}
+    </article>
+  )
+})
+
+const PatrimonioCard = memo(function PatrimonioCard({
+  model,
+  format,
+  color,
+}: {
+  model: PatrimonioModel
+  format: (n: number) => string
+  color: string
+}) {
+  const [preset, setPreset] = useState<RangePresetId>('3m')
+  const bounds = presetBounds(preset, todayISO(), model.earliest)
+  const points = seriesFor(model, 'patrimonio', bounds.from, bounds.to)
+  const primary = totalOf(points, 'level')
+  const delta =
+    points.length >= 2 ? points[points.length - 1].value - points[0].value : 0
+  const cartera = stepValue(model.portfolioSteps, bounds.to)
+  const saldo = stepValue(model.cashSteps, bounds.to)
+  const isEmpty =
+    Math.abs(primary) < 0.005 &&
+    Math.abs(cartera) < 0.005 &&
+    Math.abs(saldo) < 0.005
+
+  return (
+    <article className="evo-card evo-card--patrimonio">
       <div className="evo-card__top">
         <div>
-          <h2>{title}</h2>
-          <p className="evo-card__sub">{footnote}</p>
+          <h2>Patrimonio</h2>
         </div>
         <div className="evo-card__metric">
           <strong className="evo-card__value">{format(primary)}</strong>
-          {mode === 'level' && points.length >= 2 && (
+          {points.length >= 2 && (
             <span
               className={
                 delta > 0.004
@@ -291,100 +285,32 @@ const EvolutionCard = memo(function EvolutionCard({
         points={points}
         color={color}
         formatValue={format}
-        baselineZero={mode === 'sum'}
-        ariaLabel={`${title}. ${presetTitle(preset)}. ${format(primary)}`}
+        ariaLabel={`Patrimonio. ${presetTitle(preset)}. ${format(primary)}`}
       />
 
       {isEmpty ? (
+        <p className="evo-card__note">Sin saldo ni cartera en este periodo.</p>
+      ) : model.portfolioFromSheet ? (
         <p className="evo-card__note">
-          {mode === 'sum'
-            ? 'Sin movimientos en este periodo.'
-            : 'Sin saldo ni cartera en este periodo.'}
+          Cada día usa el cierre de ese día y la cantidad del historial. El valor
+          de hoy es el de la hoja. La cripto sin fecha de compra usa la cantidad
+          de ahora.
         </p>
       ) : (
-        kind === 'patrimonio' &&
-          (model.portfolioFromSheet ? (
-            <p className="evo-card__note">
-              Cada día usa el cierre de ese día y la cantidad del historial. El
-              valor de hoy es el de la hoja. La cripto sin fecha de compra usa
-              la cantidad de ahora.
-            </p>
-          ) : (
-            <>
-              <div className="evo-card__split">
-                <span>
-                  Cartera <strong>{format(cartera)}</strong>
-                </span>
-                <span>
-                  Saldo <strong>{format(saldo)}</strong>
-                </span>
-              </div>
-              <p className="evo-card__note">
-                La cartera entra a valor de hoy desde que añadiste cada activo.
-                El saldo es ingresos menos gastos acumulados.
-              </p>
-            </>
-          ))
-      )}
-
-      <button
-        type="button"
-        className={`evo-custom-btn${customOpen ? ' is-open' : ''}`}
-        aria-expanded={customOpen}
-        aria-controls={panelId}
-        onClick={() => setCustomOpen((open) => !open)}
-      >
-        Rango personalizado
-      </button>
-
-      {customOpen && (
-        <div className="evo-custom" id={panelId}>
-          <div className="evo-custom__dates">
-            <label>
-              Desde
-              <input
-                type="date"
-                value={customFrom}
-                max={customTo || todayISO()}
-                onChange={(e) => setCustomFrom(e.target.value)}
-              />
-            </label>
-            <label>
-              Hasta
-              <input
-                type="date"
-                value={customTo}
-                min={customFrom || undefined}
-                max={todayISO()}
-                onChange={(e) => setCustomTo(e.target.value)}
-              />
-            </label>
+        <>
+          <div className="evo-card__split">
+            <span>
+              Cartera <strong>{format(cartera)}</strong>
+            </span>
+            <span>
+              Saldo <strong>{format(saldo)}</strong>
+            </span>
           </div>
-
-          {!customReady ? (
-            <p className="evo-custom__error">Elige una fecha de inicio y otra de fin.</p>
-          ) : customInvalid ? (
-            <p className="evo-custom__error">
-              La fecha inicial tiene que ser anterior o igual a la final.
-            </p>
-          ) : (
-            <>
-              <div className="evo-custom__head">
-                <h3>
-                  {formatFecha(customFrom)} – {formatFecha(customTo)}
-                </h3>
-                <strong>{format(customPrimary)}</strong>
-              </div>
-              <EvolutionChart
-                points={customPoints}
-                color={color}
-                formatValue={format}
-                baselineZero={mode === 'sum'}
-                ariaLabel={`${title} del ${customFrom} al ${customTo}. ${format(customPrimary)}`}
-              />
-            </>
-          )}
-        </div>
+          <p className="evo-card__note">
+            La cartera entra a valor de hoy desde que añadiste cada activo. El
+            saldo es ingresos menos gastos acumulados.
+          </p>
+        </>
       )}
     </article>
   )

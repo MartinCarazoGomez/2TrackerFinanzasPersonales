@@ -38,23 +38,6 @@ export function RangeSlider({ value, onChange }: Props) {
           if (next) onChange(next.id)
         }}
       />
-      <div className="range-slider__labels" role="radiogroup" aria-label="Atajos de periodo">
-        {RANGE_PRESETS.map((preset) => {
-          const active = preset.id === value
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              className={active ? 'is-active' : undefined}
-              onClick={() => onChange(preset.id)}
-            >
-              {preset.label}
-            </button>
-          )
-        })}
-      </div>
     </div>
   )
 }
