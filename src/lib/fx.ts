@@ -1,3 +1,5 @@
+import { POPULAR_CURRENCIES } from './currencies'
+
 const CACHE_TTL_MS = 60_000
 
 type RatesCache = {
@@ -124,3 +126,8 @@ export function convertAmount(
   if (!rFrom) return amount
   return amount / rFrom
 }
+
+/** Divisas que Patrimonio acepta al leer la preferencia guardada. */
+export const DISPLAY_CURRENCIES = POPULAR_CURRENCIES
+
+export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number]
