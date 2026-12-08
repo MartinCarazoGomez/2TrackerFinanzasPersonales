@@ -97,14 +97,8 @@ export function EvolutionChart({
         )
       : null
 
-  const dataMin = Math.min(...values)
-  const dataMax = Math.max(...values)
-  const yMax = yOf(dataMax)
-  const yMin = yOf(dataMin)
-  const showMin = dataMax !== dataMin && Math.abs(yMax - yMin) > 26
   const zeroY = yOf(0)
-  const showZero =
-    min < 0 && max > 0 && Math.abs(zeroY - yMax) > 14 && Math.abs(zeroY - yMin) > 14
+  const showZero = min < 0 && max > 0
 
   const labelIndexes = pickLabelIndexes(points.length)
   const marker = active ?? points.length - 1
@@ -320,18 +314,16 @@ export function EvolutionChart({
           />
         ) : null}
 
-        {dataMax !== dataMin && (
-          <AxisText x={PAD_L} y={Math.max(12, yMax - 7)} anchor="start">
-            {formatAxis(dataMax)}
+        <AxisText x={PAD_L} y={Math.max(12, PAD_T - 4)} anchor="start">
+          {formatAxis(max)}
+        </AxisText>
+        {min === 0 ? (
+          <AxisText x={PAD_L} y={PAD_T + plotH + 12} anchor="start">
+            0
           </AxisText>
-        )}
-        {showMin && (
-          <AxisText
-            x={PAD_L}
-            y={Math.min(VB_H - PAD_B - 2, yMin - 6)}
-            anchor="start"
-          >
-            {formatAxis(dataMin)}
+        ) : (
+          <AxisText x={PAD_L} y={PAD_T + plotH + 12} anchor="start">
+            {formatAxis(min)}
           </AxisText>
         )}
 
@@ -461,26 +453,33 @@ function AxisText({
   )
 }
 
+/** Techo redondo: 1, 2, 5, 10, 20, 50, 100… */
+function niceCeil(n: number): number {
+  if (!Number.isFinite(n) || n <= 0) return 1
+  const exp = Math.floor(Math.log10(n))
+  const mag = 10 ** exp
+  const norm = n / mag
+  const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10
+  return nice * mag
+}
+
 function domain(
   values: number[],
-  baselineZero: boolean,
+  _baselineZero: boolean,
 ): { min: number; max: number } {
-  if (values.length === 0 || values.every((v) => v === 0)) return { min: 0, max: 1 }
-  let min = Math.min(...values)
-  let max = Math.max(...values)
-  if (baselineZero) {
-    min = Math.min(0, min)
-    max = Math.max(0, max)
+  if (values.length === 0 || values.every((v) => v === 0)) {
+    return { min: 0, max: 1 }
   }
-  if (max === min) {
-    const pad = Math.abs(max) * 0.25 || 1
-    return { min: min - (baselineZero ? 0 : pad), max: max + pad }
+  const dataMax = Math.max(...values)
+  const dataMin = Math.min(...values)
+  // Siempre 0 abajo si no hay negativos; arriba un tope redondo.
+  if (dataMin >= 0) {
+    return { min: 0, max: niceCeil(Math.max(dataMax, Number.EPSILON)) }
   }
-  const spread = max - min
-  if (!baselineZero) min -= spread * 0.16
-  if (min < 0) min -= spread * 0.08
-  max += spread * 0.14
-  return { min, max }
+  return {
+    min: -niceCeil(Math.abs(dataMin)),
+    max: niceCeil(Math.max(dataMax, Number.EPSILON)),
+  }
 }
 
 function pickLabelIndexes(count: number): number[] {
