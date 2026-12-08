@@ -113,3 +113,15 @@ export function groupByMonthAndWeek<T extends WithFecha>(
     }
   })
 }
+
+export function sumByTipo<T extends { tipo: 'ingreso' | 'gasto'; cantidad: number }>(
+  items: T[],
+): { ingresos: number; gastos: number } {
+  let ingresos = 0
+  let gastos = 0
+  for (const item of items) {
+    if (item.tipo === 'ingreso') ingresos += item.cantidad
+    else gastos += item.cantidad
+  }
+  return { ingresos, gastos }
+}

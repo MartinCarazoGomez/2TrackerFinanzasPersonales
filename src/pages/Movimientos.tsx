@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { AddMovimientoModal } from '../components/AddMovimientoModal'
 import { MovimientoRow } from '../components/MovimientoRow'
-import { PeriodList } from '../components/PeriodList'
+import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { APP_NAME } from '../lib/appName'
 import { formatMoney } from '../lib/format'
-import { groupByMonthAndWeek } from '../lib/groupByPeriod'
+import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import './Movimientos.css'
 
 export function Movimientos() {
@@ -22,21 +22,23 @@ export function Movimientos() {
   } = useMovimientos()
   const [modalOpen, setModalOpen] = useState(false)
 
-  const { totalIngresos, totalGastos } = useMemo(() => {
-    let ingresos = 0
-    let gastos = 0
-    for (const m of movimientos) {
-      if (m.tipo === 'ingreso') ingresos += m.cantidad
-      else gastos += m.cantidad
-    }
-    return { totalIngresos: ingresos, totalGastos: gastos }
-  }, [movimientos])
-
   const grouped = useMemo(
     () => groupByMonthAndWeek(movimientos),
     [movimientos],
   )
-
+  const [visible, setVisible] = useState<VisibleMonth | null>(null)
+  const onVisibleMonth = useCallback((month: VisibleMonth | null) => {
+    setVisible(month)
+  }, [])
+  const shown = visible ?? (grouped[0]
+    ? {
+        key: grouped[0].key,
+        label: grouped[0].label,
+        ...sumByTipo(grouped[0].items),
+      }
+    : null)
+  const totalIngresos = shown?.ingresos ?? 0
+  const totalGastos = shown?.gastos ?? 0
   const balance = totalIngresos - totalGastos
 
   const syncLabel =
@@ -102,7 +104,7 @@ export function Movimientos() {
           <strong className="summary__value">{formatMoney(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
-          <span>Balance</span>
+          <span>Balance{shown ? ` · ${shown.label}` : ''}</span>
           <strong
             className={
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
@@ -127,6 +129,7 @@ export function Movimientos() {
       ) : (
         <PeriodList
           months={grouped}
+          onVisibleMonth={onVisibleMonth}
           renderItem={(m) => <MovimientoRow movimiento={m} />}
         />
       )}

@@ -1,12 +1,20 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 import { formatMoney } from '../lib/format'
-import type { MonthGroup } from '../lib/groupByPeriod'
+import { sumByTipo, type MonthGroup } from '../lib/groupByPeriod'
 import './PeriodList.css'
+
+export type VisibleMonth = {
+  key: string
+  label: string
+  ingresos: number
+  gastos: number
+}
 
 type MoneyItem = {
   id: string
@@ -18,17 +26,14 @@ type MoneyItem = {
 type Props<T extends MoneyItem> = {
   months: MonthGroup<T>[]
   renderItem: (item: T) => ReactNode
-}
-
-function monthSignedTotal<T extends MoneyItem>(items: T[]): number {
-  return items.reduce((sum, m) => {
-    return sum + (m.tipo === 'gasto' ? -m.cantidad : m.cantidad)
-  }, 0)
+  /** Mes abierto más reciente. Si ese mes se cierra, el siguiente abierto. */
+  onVisibleMonth?: (month: VisibleMonth | null) => void
 }
 
 export function PeriodList<T extends MoneyItem>({
   months,
   renderItem,
+  onVisibleMonth,
 }: Props<T>) {
   /** Claves de mes colapsadas (YYYY-MM). */
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
@@ -53,6 +58,16 @@ export function PeriodList<T extends MoneyItem>({
     }
     return map
   }, [months])
+
+  const visibleMonth = useMemo((): VisibleMonth | null => {
+    const month = months.find((item) => !collapsed.has(item.key)) ?? months[0]
+    if (!month) return null
+    return { key: month.key, label: month.label, ...sumByTipo(month.items) }
+  }, [months, collapsed])
+
+  useEffect(() => {
+    onVisibleMonth?.(visibleMonth)
+  }, [onVisibleMonth, visibleMonth])
 
   const toggleMonth = useCallback((key: string) => {
     setCollapsed((prev) => {
@@ -104,7 +119,7 @@ export function PeriodList<T extends MoneyItem>({
               </div>
               {yearMonths.map((month) => {
                 const isCollapsed = collapsed.has(month.key)
-                const monthTotal = monthSignedTotal(month.items)
+                const flows = sumByTipo(month.items)
 
                 return (
                   <section
@@ -123,14 +138,13 @@ export function PeriodList<T extends MoneyItem>({
                         </span>
                         <h2>{month.label}</h2>
                       </span>
-                      <span
-                        className={
-                          monthTotal >= 0
-                            ? 'period-month__total is-pos'
-                            : 'period-month__total is-neg'
-                        }
-                      >
-                        {formatMoney(monthTotal)}
+                      <span className="period-month__flows">
+                        <span className="period-month__flow is-pos">
+                          {formatMoney(flows.ingresos)}
+                        </span>
+                        <span className="period-month__flow is-neg">
+                          {formatMoney(flows.gastos)}
+                        </span>
                       </span>
                     </button>
 

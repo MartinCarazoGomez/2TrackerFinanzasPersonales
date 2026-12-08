@@ -1,12 +1,12 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PeriodList } from '../components/PeriodList'
+import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
-import { groupByMonthAndWeek } from '../lib/groupByPeriod'
+import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import type { Devengo } from '../types/movimientos'
 import './Movimientos.css'
@@ -16,20 +16,24 @@ export function Devengados() {
   const { devengos, syncStatus, lastSyncedAt, refreshFromSheets } =
     useMovimientos()
 
-  const { totalGastos, totalIngresos, spreadCount } = useMemo(() => {
-    let gastos = 0
-    let ingresos = 0
-    let spread = 0
-    for (const d of devengos) {
-      if (d.tipo === 'ingreso') ingresos += d.cantidad
-      else gastos += d.cantidad
-      if (d.fromSpread) spread += 1
-    }
-    return { totalGastos: gastos, totalIngresos: ingresos, spreadCount: spread }
-  }, [devengos])
-
+  const spreadCount = useMemo(
+    () => devengos.filter((item) => item.fromSpread).length,
+    [devengos],
+  )
   const grouped = useMemo(() => groupByMonthAndWeek(devengos), [devengos])
-
+  const [visible, setVisible] = useState<VisibleMonth | null>(null)
+  const onVisibleMonth = useCallback((month: VisibleMonth | null) => {
+    setVisible(month)
+  }, [])
+  const shown = visible ?? (grouped[0]
+    ? {
+        key: grouped[0].key,
+        label: grouped[0].label,
+        ...sumByTipo(grouped[0].items),
+      }
+    : null)
+  const totalIngresos = shown?.ingresos ?? 0
+  const totalGastos = shown?.gastos ?? 0
   const balance = totalIngresos - totalGastos
 
   const syncLabel =
@@ -82,7 +86,9 @@ export function Devengados() {
           <strong className="summary__value">{formatMoney(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
-          <span>Balance devengado</span>
+          <span>
+            Balance devengado{shown ? ` · ${shown.label}` : ''}
+          </span>
           <strong
             className={
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
@@ -104,6 +110,7 @@ export function Devengados() {
       ) : (
         <PeriodList
           months={grouped}
+          onVisibleMonth={onVisibleMonth}
           renderItem={(d) => <DevengoRow d={d} />}
         />
       )}
