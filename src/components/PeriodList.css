@@ -1,7 +1,12 @@
 .period-shell {
   position: relative;
-  /* La lista usa todo el ancho; el rail de años va en overlay fijo */
   width: 100%;
+}
+
+@media (max-width: 900px) {
+  .period-shell {
+    padding-right: 3.6rem;
+  }
 }
 
 .period-list {

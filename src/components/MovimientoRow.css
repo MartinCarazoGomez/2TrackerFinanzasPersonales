@@ -1,18 +1,21 @@
 .mov-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.85rem;
-  padding: 0.85rem 0.2rem;
+  padding: 0.8rem 0.85rem;
   border-bottom: 1px solid var(--border);
+  border-radius: 0.9rem;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.mov-row:hover {
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
-  border-radius: 0.75rem;
+.mov-row:hover,
+.mov-row:active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-bottom-color: transparent;
 }
 
 .mov-row:last-child {

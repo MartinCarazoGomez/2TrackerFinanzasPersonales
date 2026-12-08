@@ -121,7 +121,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 1.1rem;
-  padding: 0.25rem 0.9rem;
+  padding: 0.35rem;
 }
 
 .fab {
@@ -146,6 +146,12 @@
 
 .fab:hover {
   filter: brightness(0.96);
+}
+
+@media (max-width: 900px) {
+  .fab {
+    right: max(0.4rem, env(safe-area-inset-right));
+  }
 }
 
 .fab span {
