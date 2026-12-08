@@ -62,6 +62,8 @@ function toDevengo(
     subcategory: m.subcategory,
     detail: m.detail,
     paymentMethod: m.paymentMethod,
+    transferFrom: m.transferFrom,
+    transferTo: m.transferTo,
     nota: m.nota,
     fechaPago: m.fecha,
     fechaDevengo: m.fechaDevengo,

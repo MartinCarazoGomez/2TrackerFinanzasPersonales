@@ -7,7 +7,7 @@
  * Hoja actual (gid 0) cabeceras:
  * Fecha Pago | Fecha Devengo | Importe Original | Importe (EUR) | Moneda |
  * Comercio - Deudor | Persona / Situación | Qué | Detalle | Descripción |
- * Método de Pago |
+ * Método de Pago | Transferencia De | Transferencia Hasta |
  * ¿Repartir en el tiempo? | Fecha Inicio | Fecha Fin | Regla de Días
  */
 
@@ -54,6 +54,8 @@ export const SHEETS_CONFIG = {
       subcategory: 'Qué',
       detail: 'Detalle',
       paymentMethod: 'Método de Pago',
+      transferFrom: 'Transferencia De',
+      transferTo: 'Transferencia Hasta',
       spreadOverTime: '¿Repartir en el tiempo?',
       startDate: 'Fecha Inicio',
       endDate: 'Fecha Fin',
@@ -130,6 +132,7 @@ export const SHEETS_CONFIG = {
       'Yo mismo': 'otros',
       'Rodri + Alberto': 'ocio',
       Singapur: 'otros',
+      Deudas: 'otros',
       'My Girlfriend': 'comida',
       'My Friend Group A': 'ocio',
       'My Friend Group B': 'ocio',

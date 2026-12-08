@@ -116,11 +116,14 @@ function DevengoRow({ d }: { d: Devengo }) {
   const Icon = meta.icon
   const line =
     formatMovimientoLine({
+      merchant: d.merchant,
       description: d.description,
       paymentMethod: d.paymentMethod,
       categoryGroup: d.categoryGroup,
       subcategory: d.subcategory,
       detail: d.detail,
+      transferFrom: d.transferFrom,
+      transferTo: d.transferTo,
       fechaPago: d.fechaPago,
       fechaDevengo: d.fechaDevengo,
       spreadOverTime: d.spreadOverTime,

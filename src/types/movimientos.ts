@@ -41,6 +41,10 @@ export type Movimiento = {
   /** Descripción en la hoja. */
   description?: string
   paymentMethod?: string
+  /** Transferencia De (cuenta origen). */
+  transferFrom?: string
+  /** Transferencia Hasta (cuenta destino). */
+  transferTo?: string
   currency?: string
   /** Importe original en la divisa de pago. */
   originalAmount?: number
@@ -71,6 +75,8 @@ export type Devengo = {
   subcategory?: string
   detail?: string
   paymentMethod?: string
+  transferFrom?: string
+  transferTo?: string
   nota?: string
   fechaPago?: string
   fechaDevengo?: string

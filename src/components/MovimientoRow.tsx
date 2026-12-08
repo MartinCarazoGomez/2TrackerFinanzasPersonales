@@ -24,11 +24,14 @@ export function MovimientoRow({ movimiento }: Props) {
   const line =
     [
       formatMovimientoLine({
+        merchant: movimiento.merchant,
         description: movimiento.description,
         paymentMethod: movimiento.paymentMethod,
         categoryGroup: movimiento.categoryGroup,
         subcategory: movimiento.subcategory,
         detail: movimiento.detail,
+        transferFrom: movimiento.transferFrom,
+        transferTo: movimiento.transferTo,
         fechaPago: movimiento.fecha,
         fechaDevengo: movimiento.fechaDevengo,
         spreadOverTime: movimiento.spreadOverTime,

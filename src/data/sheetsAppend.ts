@@ -72,6 +72,8 @@ export function movimientoToSheetFields(
     | 'description'
     | 'currency'
     | 'paymentMethod'
+    | 'transferFrom'
+    | 'transferTo'
     | 'categoryGroup'
     | 'subcategory'
     | 'detail'
@@ -120,6 +122,8 @@ export function movimientoToSheetFields(
     [col.subcategory]: que,
     [col.detail]: detail,
     [col.paymentMethod]: m.paymentMethod || 'App',
+    [col.transferFrom]: m.transferFrom || '',
+    [col.transferTo]: m.transferTo || '',
     [col.spreadOverTime]: m.spreadOverTime ? 'Sí' : 'No',
     [col.startDate]:
       m.spreadOverTime && m.startDate ? toSheetDate(m.startDate) : '',

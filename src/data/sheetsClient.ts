@@ -111,6 +111,8 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const subcategory = row[col.subcategory] ?? ''
     const detail = row[col.detail] ?? ''
     const paymentMethod = row[col.paymentMethod] ?? ''
+    const transferFrom = row[col.transferFrom] ?? ''
+    const transferTo = row[col.transferTo] ?? ''
     const currency = (row[col.currency] ?? 'EUR').toUpperCase() || 'EUR'
     const originalRaw = row[col.originalAmount] ?? ''
     const originalAmount = parseAmount(originalRaw)
@@ -150,6 +152,8 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       merchant: merchant || undefined,
       description: description || undefined,
       paymentMethod: paymentMethod || undefined,
+      transferFrom: transferFrom || undefined,
+      transferTo: transferTo || undefined,
       currency,
       originalAmount: Number.isFinite(originalAmount)
         ? Math.abs(originalAmount)
