@@ -65,7 +65,17 @@ export function PeriodList<T extends MoneyItem>({
 
   const goToYear = useCallback(
     (year: number) => {
-      setCollapsed(new Set(months.map((m) => m.key)))
+      const keys = (monthsByYear.get(year) ?? []).map((month) => month.key)
+      setCollapsed((prev) => {
+        const yearClosed =
+          keys.length > 0 && keys.every((key) => prev.has(key))
+        if (activeYear === year && yearClosed) {
+          const next = new Set(prev)
+          for (const key of keys) next.delete(key)
+          return next
+        }
+        return new Set(months.map((month) => month.key))
+      })
       setActiveYear(year)
       window.requestAnimationFrame(() => {
         document
@@ -73,7 +83,7 @@ export function PeriodList<T extends MoneyItem>({
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     },
-    [months],
+    [activeYear, months, monthsByYear],
   )
 
   if (months.length === 0) return null
@@ -155,6 +165,11 @@ export function PeriodList<T extends MoneyItem>({
               key={year}
               type="button"
               className={`year-rail__btn${activeYear === year ? ' is-active' : ''}`}
+              aria-expanded={
+                !(monthsByYear.get(year) ?? []).every((month) =>
+                  collapsed.has(month.key),
+                )
+              }
               onClick={() => goToYear(year)}
             >
               {year}
