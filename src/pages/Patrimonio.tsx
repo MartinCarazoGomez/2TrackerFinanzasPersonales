@@ -155,10 +155,6 @@ export function Patrimonio() {
       <header className="page__header">
         <p className="page__eyebrow">{APP_NAME}</p>
         <h1>Patrimonio</h1>
-        <p className="page__lead">
-          Evolución de gastos, ingresos y patrimonio. El patrimonio sale de tu
-          hoja de seguimiento.
-        </p>
         <div className="movimientos__sync">
           <span className={`movimientos__sync-status is-${sheet.status}`}>
             {syncLabel}

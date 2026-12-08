@@ -43,10 +43,6 @@ export function Devengados() {
       <header className="page__header">
         <p className="page__eyebrow">{APP_NAME}</p>
         <h1>Devengados</h1>
-        <p className="page__lead">
-          Gasto asignado por día. Lo prorrateado (p. ej. gasolina entre fechas)
-          se reparte según la regla de días de la hoja.
-        </p>
         <div className="movimientos__sync">
           <span className={`movimientos__sync-status is-${syncStatus}`}>
             {syncLabel}

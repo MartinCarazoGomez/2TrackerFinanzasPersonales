@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AddActivoModal } from '../components/AddActivoModal'
+import { HoldingLogo } from '../components/HoldingLogo'
 import { usePortfolio } from '../context/PortfolioContext'
 import { useLiveQuotes } from '../hooks/useLiveQuotes'
+import { usePeriodMoves, type Move } from '../hooks/usePeriodMoves'
 import { usePortfolioSheet } from '../hooks/usePortfolioSheet'
 import type { SheetHolding } from '../data/portfolioSheet'
 import { APP_NAME, APP_STORAGE_PREFIX } from '../lib/appName'
@@ -11,11 +13,7 @@ import {
   getRates,
   type DisplayCurrency,
 } from '../lib/fx'
-import {
-  TIPO_LABELS,
-  type ActivoTipo,
-  type Holding,
-} from '../types/portfolio'
+import type { ActivoTipo, Holding } from '../types/portfolio'
 import './Movimientos.css'
 import './Portfolio.css'
 
@@ -38,7 +36,92 @@ const FILTERS: { id: PortfolioFilter; label: string }[] = [
   { id: 'cripto', label: 'Criptomonedas' },
 ]
 
-const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono', 'otro']
+const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono']
+
+type MetricId =
+  | 'compra-rel'
+  | 'compra-abs'
+  | 'dia-rel'
+  | 'dia-abs'
+  | 'semana-rel'
+  | 'semana-abs'
+  | 'mes-rel'
+  | 'mes-abs'
+  | 'ytd-rel'
+  | 'ytd-abs'
+
+const METRICS: { id: MetricId; label: string }[] = [
+  { id: 'compra-rel', label: 'Desde la compra · %' },
+  { id: 'compra-abs', label: 'Desde la compra · €' },
+  { id: 'dia-rel', label: 'Hoy · %' },
+  { id: 'dia-abs', label: 'Hoy · €' },
+  { id: 'semana-rel', label: 'Semana · %' },
+  { id: 'semana-abs', label: 'Semana · €' },
+  { id: 'mes-rel', label: 'Último mes · %' },
+  { id: 'mes-abs', label: 'Último mes · €' },
+  { id: 'ytd-rel', label: 'Year to date · %' },
+  { id: 'ytd-abs', label: 'Year to date · €' },
+]
+
+const METRIC_KEY = `${APP_STORAGE_PREFIX}-return-metric`
+
+function readMetric(): MetricId {
+  try {
+    const stored = localStorage.getItem(METRIC_KEY)
+    if (stored && METRICS.some((item) => item.id === stored)) return stored as MetricId
+  } catch {
+    /* ignore */
+  }
+  return 'compra-rel'
+}
+
+type Bucket = 'mercado' | 'cripto' | 'private' | 'cash'
+
+const BUCKETS: { id: Bucket; title: string }[] = [
+  { id: 'mercado', title: 'Acciones / ETF' },
+  { id: 'cripto', title: 'Cripto' },
+  { id: 'private', title: 'Private Markets' },
+  { id: 'cash', title: 'Efectivo' },
+]
+
+function bucketOf(h: Holding): Bucket {
+  if (h.tipo === 'crypto') return 'cripto'
+  if (h.tipo === 'otro') return 'private'
+  if (h.tipo === 'divisa') return 'cash'
+  return 'mercado'
+}
+
+function formatQty(n: number, symbol: string): string {
+  const digits = symbol.toUpperCase() === 'BTC' ? 3 : 1
+  return n.toLocaleString('es-ES', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+}
+
+function unitWord(h: Holding): string {
+  if (h.symbol.toUpperCase() === 'BTC') return 'BTC'
+  if (h.tipo === 'crypto') return 'unidades'
+  if (h.tipo === 'otro') return 'participaciones'
+  if (h.tipo === 'divisa') return h.symbol.toUpperCase()
+  if (h.tipo === 'etf') return 'participaciones'
+  return 'acciones'
+}
+
+function displayName(name: string, symbol: string): string {
+  const cleaned = name
+    .replace(/,?\s+(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|PLC|SE)(?=\s|$)/gi, '')
+    .replace(/,\s*$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  return cleaned || symbol
+}
+
+function sincePurchase(h: Holding): Move | null {
+  if (!isSheet(h) || h.costeEur == null || h.costeEur <= 0) return null
+  const abs = h.valorEur - h.costeEur
+  return { abs, rel: abs / h.costeEur }
+}
 
 function matchesFilter(h: Holding, filter: PortfolioFilter): boolean {
   switch (filter) {
@@ -67,26 +150,6 @@ function formatValor(amount: number, moneda: string): string {
   } catch {
     return `${amount.toLocaleString('es-ES', { maximumFractionDigits: 2 })} ${moneda}`
   }
-}
-
-function formatPrice(amount: number, moneda: string): string {
-  const digits = amount >= 100 ? 2 : amount >= 1 ? 4 : 6
-  try {
-    return new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: moneda.length === 3 ? moneda : 'USD',
-      maximumFractionDigits: digits,
-    }).format(amount)
-  } catch {
-    return `${amount.toLocaleString('es-ES', { maximumFractionDigits: digits })} ${moneda}`
-  }
-}
-
-function formatUnits(n: number): string {
-  return n.toLocaleString('es-ES', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 8,
-  })
 }
 
 function readDisplayCurrency(): DisplayCurrency {
@@ -156,22 +219,29 @@ export function Portfolio() {
     [allHoldings, filter],
   )
 
+  const [metric, setMetric] = useState<MetricId>(readMetric)
+  const { moves, ready: movesReady } = usePeriodMoves(sheet.holdings)
+
+  function onMetric(next: MetricId) {
+    setMetric(next)
+    try {
+      localStorage.setItem(METRIC_KEY, next)
+    } catch {
+      /* ignore */
+    }
+  }
+
   const grouped = useMemo(() => {
-    const order = [
-      'divisa',
-      'accion',
-      'etf',
-      'indice',
-      'bono',
-      'crypto',
-      'otro',
-    ] as const
-    return order
-      .map((tipo) => ({
-        tipo,
-        items: filtered.filter((h) => h.tipo === tipo),
-      }))
-      .filter((g) => g.items.length > 0)
+    return BUCKETS.map((bucket) => ({
+      ...bucket,
+      items: filtered
+        .filter((h) => bucketOf(h) === bucket.id)
+        .sort((a, b) => {
+          const av = isSheet(a) ? a.valorEur : 0
+          const bv = isSheet(b) ? b.valorEur : 0
+          return bv - av
+        }),
+    })).filter((group) => group.items.length > 0)
   }, [filtered])
 
   const filterLabel =
@@ -233,9 +303,6 @@ export function Portfolio() {
         <div className="portfolio__header-text">
           <p className="page__eyebrow">{APP_NAME}</p>
           <h1>Portfolio</h1>
-          <p className="page__lead">
-            Posiciones de tu hoja de patrimonio. El valor es el de la hoja.
-          </p>
           <div className="movimientos__sync">
             <span className={`movimientos__sync-status is-${sheet.status}`}>
               {sheet.status === 'loading'
@@ -330,130 +397,101 @@ export function Portfolio() {
       ) : (
         <div className="holding-groups">
           {grouped.map((group) => (
-            <section key={group.tipo} className="holding-group">
-              <h2>{TIPO_LABELS[group.tipo]}</h2>
+            <section key={group.id} className="holding-group">
+              <div className="holding-group__head">
+                <h2>{group.title}</h2>
+                {group.id === 'mercado' ||
+                (group.id === grouped[0]?.id && !grouped.some((item) => item.id === 'mercado')) ? (
+                  <label className="return-metric">
+                    <span className="return-metric__label">Retorno</span>
+                    <select
+                      value={metric}
+                      aria-label="Tipo de retorno"
+                      onChange={(e) => onMetric(e.target.value as MetricId)}
+                    >
+                      {METRICS.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
               <ul className="holding-list">
                 {group.items.map((h) => {
                   const fromSheet = isSheet(h)
                   const q = fromSheet ? undefined : quotes[h.id]
-                  const unitNative =
-                    h.tipo === 'divisa' ? 1 : (q?.price ?? h.precioMedio)
-                  const nativeCurrency =
-                    h.tipo === 'divisa'
-                      ? h.symbol.toUpperCase()
-                      : (q?.currency ?? h.moneda)
-
-                  const unitDisplay = fromSheet
-                    ? h.cantidad > 0
+                  const valorDisplay = fromSheet
+                    ? convertAmount(h.valorEur, 'EUR', displayCurrency, rates, displayCurrency)
+                    : q?.price != null
                       ? convertAmount(
-                          h.valorEur,
-                          'EUR',
+                          h.cantidad * q.price,
+                          q.currency || h.moneda,
                           displayCurrency,
                           rates,
                           displayCurrency,
-                        ) / h.cantidad
-                      : undefined
-                    : unitNative == null
-                      ? undefined
-                      : h.tipo === 'divisa'
+                        )
+                      : h.precioMedio != null
                         ? convertAmount(
-                            1,
-                            nativeCurrency,
+                            h.cantidad * h.precioMedio,
+                            h.moneda,
                             displayCurrency,
                             rates,
                             displayCurrency,
                           )
-                        : convertAmount(
-                            unitNative,
-                            nativeCurrency,
-                            displayCurrency,
-                            rates,
-                            displayCurrency,
-                          )
-
-                  const valorDisplay = fromSheet
-                    ? convertAmount(
-                        h.valorEur,
-                        'EUR',
-                        displayCurrency,
-                        rates,
-                        displayCurrency,
-                      )
-                    : unitNative == null
-                      ? undefined
-                      : h.tipo === 'divisa'
-                        ? convertAmount(
-                            h.cantidad,
-                            nativeCurrency,
-                            displayCurrency,
-                            rates,
-                            displayCurrency,
-                          )
-                        : convertAmount(
-                            h.cantidad * unitNative,
-                            nativeCurrency,
-                            displayCurrency,
-                            rates,
-                            displayCurrency,
-                          )
-
-                  const change = q?.changePct
-                  const changeClass =
-                    change == null ? '' : change >= 0 ? 'is-up' : 'is-down'
+                        : undefined
+                  const kind = metric.endsWith('-abs') ? 'abs' : 'rel'
+                  const span = metric.slice(0, metric.lastIndexOf('-'))
+                  const waiting = span !== 'compra' && fromSheet && !movesReady
+                  const move =
+                    span === 'compra'
+                      ? sincePurchase(h)
+                      : fromSheet
+                        ? (moves[h.id]?.[span as 'dia' | 'semana' | 'mes' | 'ytd'] ?? null)
+                        : null
+                  const shownAbs =
+                    move == null
+                      ? null
+                      : convertAmount(move.abs, 'EUR', displayCurrency, rates, displayCurrency)
+                  const quiet = shownAbs != null && Math.abs(shownAbs) < 0.005
+                  const signedAbs = quiet || shownAbs == null ? 0 : shownAbs
+                  const signedRel = quiet || move == null ? 0 : move.rel
+                  const dir = shownAbs == null || quiet ? 'flat' : signedAbs > 0 ? 'up' : 'down'
+                  const returnText = waiting
+                    ? '…'
+                    : shownAbs == null
+                      ? '—'
+                      : kind === 'abs'
+                        ? `${signedAbs > 0 ? '+' : ''}${formatValor(signedAbs, displayCurrency)}`
+                        : `${signedRel > 0 ? '+' : ''}${(signedRel * 100).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
 
                   return (
-                    <li key={h.id} className={`holding-row${fromSheet ? ' holding-row--sheet' : ''}`}>
-                      <div className="holding-row__main">
-                        <span className="holding-row__symbol">{h.symbol}</span>
-                        <span className="holding-row__name">{h.name}</span>
-                        {unitDisplay != null ? (
-                          <span className="holding-row__price">
-                            <span className="holding-row__price-label">
-                              Precio
-                            </span>
-                            {formatPrice(unitDisplay, displayCurrency)}
-                            {change != null && h.tipo !== 'divisa' ? (
-                              <span
-                                className={`holding-row__chg ${changeClass}`}
-                              >
-                                {change >= 0 ? '+' : ''}
-                                {change.toFixed(2)}%
-                              </span>
-                            ) : null}
-                            {q?.source === 'simulated' &&
-                            h.tipo !== 'divisa' ? (
-                              <span className="holding-row__src">est.</span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          <span className="holding-row__price">
-                            Cotizando…
-                          </span>
-                        )}
-                      </div>
-                      <div className="holding-row__qty">
-                        <strong title="Unidades">
-                          {formatUnits(h.cantidad)}{' '}
-                          <span className="holding-row__units">ud.</span>
+                    <li key={h.id} className="holding-card">
+                      <HoldingLogo symbol={h.symbol} tipo={h.tipo} name={h.name} />
+                      <div className="holding-card__body">
+                        <strong className="holding-card__name">
+                          {displayName(h.name, h.symbol)}
                         </strong>
-                        {valorDisplay !== undefined ? (
-                          <span className="holding-row__valor">
-                            {formatValor(valorDisplay, displayCurrency)}
-                          </span>
-                        ) : (
-                          <span>—</span>
+                        <span className="holding-card__qty">{formatQty(h.cantidad, h.symbol)}</span>
+                        <span className="holding-card__money">
+                          {valorDisplay != null ? formatValor(valorDisplay, displayCurrency) : '—'}
+                        </span>
+                        <span className="holding-card__unit">{unitWord(h)}</span>
+                      </div>
+                      <div className="holding-card__side">
+                        <span className={`holding-card__return is-${dir}`}>{returnText}</span>
+                        {fromSheet ? null : (
+                          <button
+                            type="button"
+                            className="holding-row__remove"
+                            aria-label={`Eliminar ${h.name}`}
+                            onClick={() => removeHolding(h.id)}
+                          >
+                            ×
+                          </button>
                         )}
                       </div>
-                      {fromSheet ? null : (
-                        <button
-                          type="button"
-                          className="holding-row__remove"
-                          aria-label={`Eliminar ${h.name}`}
-                          onClick={() => removeHolding(h.id)}
-                        >
-                          ×
-                        </button>
-                      )}
                     </li>
                   )
                 })}

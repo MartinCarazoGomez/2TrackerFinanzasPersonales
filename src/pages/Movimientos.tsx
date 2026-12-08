@@ -64,9 +64,6 @@ export function Movimientos() {
       <header className="page__header">
         <p className="page__eyebrow">{APP_NAME}</p>
         <h1>Gastos e ingresos</h1>
-        <p className="page__lead">
-          Caja: lo que pagaste el día del cobro (Date Paid), sin prorratear.
-        </p>
         <div className="movimientos__sync">
           <span
             className={`movimientos__sync-status is-${syncTone}`}
