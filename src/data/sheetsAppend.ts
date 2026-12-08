@@ -5,13 +5,13 @@ import type { Categoria, Movimiento, MovimientoTipo } from '../types/movimientos
 const URL_KEY = `${APP_STORAGE_PREFIX}-sheets-append-url`
 const TOKEN_KEY = `${APP_STORAGE_PREFIX}-sheets-append-token`
 
-/** Valores de Subcategory / Category que la hoja ya reconoce. */
-const SUBCATEGORY_BY_CATEGORIA: Record<Categoria, string> = {
-  comida: 'Lunch',
-  bebida: 'Coffee',
-  transporte: 'Transport',
+/** Valores de “Qué” que la hoja ya reconoce. */
+const QUE_BY_CATEGORIA: Record<Categoria, string> = {
+  comida: 'Alimento',
+  bebida: 'Café / Tomar algo',
+  transporte: 'Transporte',
   vivienda: 'Housing',
-  ocio: 'Entertainment',
+  ocio: 'Deporte',
   salud: 'Health',
   otros: 'Other',
   salario: 'Salary',
@@ -52,6 +52,12 @@ export function isSheetsAppendConfigured(): boolean {
 
 export type AppendFields = Record<string, string | number>
 
+function toSheetDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim())
+  if (!m) return iso
+  return `${m[3]}/${m[2]}/${m[1]}`
+}
+
 /** Construye celdas con las cabeceras exactas de la hoja. */
 export function movimientoToSheetFields(
   m: Pick<
@@ -60,12 +66,14 @@ export function movimientoToSheetFields(
     | 'cantidad'
     | 'categoria'
     | 'fecha'
+    | 'fechaDevengo'
     | 'nota'
     | 'merchant'
     | 'currency'
     | 'paymentMethod'
     | 'categoryGroup'
     | 'subcategory'
+    | 'detail'
     | 'spreadOverTime'
     | 'startDate'
     | 'endDate'
@@ -75,35 +83,46 @@ export function movimientoToSheetFields(
 ): AppendFields {
   const col = SHEETS_CONFIG.movimientos.columns
   const isIngreso = m.tipo === 'ingreso'
-  const subcategory =
+  const signed = isIngreso ? Math.abs(m.cantidad) : -Math.abs(m.cantidad)
+  const original = m.originalAmount != null
+    ? isIngreso
+      ? Math.abs(m.originalAmount)
+      : -Math.abs(m.originalAmount)
+    : signed
+  const que =
     m.subcategory ||
-    SUBCATEGORY_BY_CATEGORIA[m.categoria] ||
+    QUE_BY_CATEGORIA[m.categoria] ||
     SHEETS_CONFIG.movimientos.fallbackCategory
-  const categoryGroup =
-    m.categoryGroup || (isIngreso ? 'Income' : 'Personal')
+  const persona = m.categoryGroup || 'Yo mismo'
   const merchant = m.merchant || m.nota || ''
-  const amount = Math.abs(m.cantidad)
+  const detail = m.detail || m.nota || ''
   const currency = (m.currency || 'EUR').toUpperCase()
+  const fechaPago = toSheetDate(m.fecha)
+  const fechaDevengo = toSheetDate(m.fechaDevengo || m.fecha)
 
   const daysRuleLabel =
     m.daysRule === 'all_days'
-      ? 'All Days'
+      ? 'Todos los días'
       : m.daysRule === 'weekdays_only'
-        ? 'Weekdays Only'
+        ? 'Solo laborables'
         : ''
 
   return {
-    [col.datePaid]: m.fecha,
-    [col.amount]: amount,
-    [col.originalAmount]: m.originalAmount ?? amount,
+    [col.datePaid]: fechaPago,
+    [col.dateAccrual]: fechaDevengo,
+    [col.originalAmount]: original,
+    [col.amount]: signed,
     [col.currency]: currency,
     [col.merchant]: merchant,
-    [col.category]: categoryGroup,
-    [col.subcategory]: subcategory,
+    [col.category]: persona,
+    [col.subcategory]: que,
+    [col.detail]: detail,
     [col.paymentMethod]: m.paymentMethod || 'App',
-    [col.spreadOverTime]: m.spreadOverTime ? 'Yes' : 'No',
-    [col.startDate]: m.spreadOverTime && m.startDate ? m.startDate : '',
-    [col.endDate]: m.spreadOverTime && m.endDate ? m.endDate : '',
+    [col.spreadOverTime]: m.spreadOverTime ? 'Sí' : 'No',
+    [col.startDate]:
+      m.spreadOverTime && m.startDate ? toSheetDate(m.startDate) : '',
+    [col.endDate]:
+      m.spreadOverTime && m.endDate ? toSheetDate(m.endDate) : '',
     [col.daysRule]: m.spreadOverTime ? daysRuleLabel : '',
   }
 }
@@ -163,7 +182,10 @@ export async function appendMovimientoToSheets(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Error de red al escribir en Sheets',
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Error de red al escribir en Sheets',
     }
   }
 }
@@ -183,7 +205,10 @@ export async function pingSheetsAppend(): Promise<AppendResult> {
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'No se pudo contactar el script',
+      error:
+        err instanceof Error
+          ? err.message
+          : 'No se pudo contactar el script',
     }
   }
 }

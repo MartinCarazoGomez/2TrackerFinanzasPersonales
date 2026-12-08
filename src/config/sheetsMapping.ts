@@ -5,9 +5,9 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  *
  * Hoja actual (gid 0) cabeceras:
- * Date Paid | Amount (EUR) | Original Amount | Currency | Merchant |
- * Category | Subcategory | Payment Method | Spread Over Time? |
- * Start Date | End Date | Days Rule
+ * Fecha Pago | Fecha Devengo | Importe Original | Importe (EUR) | Moneda |
+ * Comercio | Persona / Situación | Qué | Detalle | Método de Pago |
+ * ¿Repartir en el tiempo? | Fecha Inicio | Fecha Fin | Regla de Días
  */
 
 export const SHEETS_CONFIG = {
@@ -39,68 +39,95 @@ export const SHEETS_CONFIG = {
      * Cambia el string de la DERECHA si renombras la columna.
      */
     columns: {
-      datePaid: 'Date Paid',
-      /** Importe ya convertido a euros (con símbolo € en la celda). */
-      amount: 'Amount (EUR)',
-      originalAmount: 'Original Amount',
-      currency: 'Currency',
-      merchant: 'Merchant',
-      /** Grupo: Personal, Work, My Girlfriend, Friend Group… */
-      category: 'Category',
-      /** Detalle: Housing, Groceries, Transport, Lunch… */
-      subcategory: 'Subcategory',
-      paymentMethod: 'Payment Method',
-      spreadOverTime: 'Spread Over Time?',
-      startDate: 'Start Date',
-      endDate: 'End Date',
-      daysRule: 'Days Rule',
+      datePaid: 'Fecha Pago',
+      dateAccrual: 'Fecha Devengo',
+      originalAmount: 'Importe Original',
+      /** Importe ya convertido a euros. */
+      amount: 'Importe (EUR)',
+      currency: 'Moneda',
+      merchant: 'Comercio',
+      /** Persona / contexto: María, Yo mismo, Rodri + Alberto… */
+      category: 'Persona / Situación',
+      /** Tipo de gasto: Supermercado, Deporte, Alimento… */
+      subcategory: 'Qué',
+      detail: 'Detalle',
+      paymentMethod: 'Método de Pago',
+      spreadOverTime: '¿Repartir en el tiempo?',
+      startDate: 'Fecha Inicio',
+      endDate: 'Fecha Fin',
+      daysRule: 'Regla de Días',
     },
 
     spreadYesValues: ['Yes', 'Sí', 'Si', 'Y', 'TRUE', 'True', '1'],
 
     daysRules: {
-      allDays: ['All Days', 'Todos los días', 'All', 'Every Day'],
-      weekdaysOnly: ['Weekdays Only', 'Weekdays', 'Laborables', 'L-V'],
+      allDays: [
+        'All Days',
+        'Todos los días',
+        'All',
+        'Every Day',
+      ],
+      weekdaysOnly: [
+        'Weekdays Only',
+        'Weekdays',
+        'Laborables',
+        'Solo laborables',
+        'L-V',
+      ],
     },
-
-    defaultTipo: 'gasto' as 'gasto' | 'ingreso',
 
     /**
      * Mapa para ICONOS / categoría interna de la app.
-     * Prioridad: Subcategory → Category → fallback.
+     * Prioridad: Qué (subcategory) → Detalle → Persona → fallback.
      */
     categoryMap: {
-      // Subcategories
+      // Qué
       Housing: 'vivienda',
       Utilities: 'vivienda',
       Groceries: 'comida',
+      Supermercado: 'comida',
+      Alimento: 'comida',
       Dinner: 'comida',
       Lunch: 'comida',
       Breakfast: 'comida',
       Coffee: 'bebida',
+      'Café / Tomar algo': 'bebida',
       Beers: 'bebida',
       Pizzas: 'comida',
       Takeaway: 'comida',
       Transport: 'transporte',
+      Transporte: 'transporte',
       Entertainment: 'ocio',
+      Deporte: 'ocio',
       Health: 'salud',
       Shopping: 'otros',
       Travel: 'otros',
+      Viajes: 'otros',
+      Suscripciones: 'otros',
       Other: 'otros',
-      // Spanish / sheet lists
+      // Detalle
       Comida: 'comida',
       Cena: 'comida',
       Café: 'bebida',
       Desayuno: 'comida',
       Birras: 'bebida',
+      Cervezas: 'bebida',
       Super: 'comida',
+      Compra: 'comida',
+      TooGoodToGo: 'comida',
       Alquiler: 'vivienda',
       'Facturas de la casa': 'vivienda',
       Cine: 'ocio',
-      Transporte: 'transporte',
-      // Groups (si no hay subcategory)
+      'Padel reserva': 'ocio',
+      Vuelos: 'otros',
+      ChatGPT: 'otros',
+      // Personas / grupos
       Personal: 'otros',
       Work: 'transporte',
+      María: 'comida',
+      'Yo mismo': 'otros',
+      'Rodri + Alberto': 'ocio',
+      Singapur: 'otros',
       'My Girlfriend': 'comida',
       'My Friend Group A': 'ocio',
       'My Friend Group B': 'ocio',

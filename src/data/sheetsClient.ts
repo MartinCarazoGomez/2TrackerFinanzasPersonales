@@ -35,6 +35,25 @@ function mapDaysRule(raw: string): DaysRule {
   return 'weekdays_only'
 }
 
+/** ISO YYYY-MM-DD o fechas de hoja DD/MM/YYYY · D/M/YYYY. */
+export function parseSheetDate(raw: string): string | null {
+  const t = raw.trim()
+  if (!t) return null
+
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t)
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
+
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t)
+  if (dmy) {
+    const d = dmy[1].padStart(2, '0')
+    const m = dmy[2].padStart(2, '0')
+    const y = dmy[3]
+    return `${y}-${m}-${d}`
+  }
+
+  return null
+}
+
 function lookupCategory(raw: string): Categoria | null {
   if (!raw.trim()) return null
   const cfg = SHEETS_CONFIG.movimientos
@@ -46,10 +65,15 @@ function lookupCategory(raw: string): Categoria | null {
   return hit ? (hit[1] as Categoria) : null
 }
 
-/** Icono interno: primero Subcategory, luego Category. */
-function mapCategoria(subcategory: string, categoryGroup: string): Categoria {
+/** Icono interno: Qué → Detalle → Persona / Situación → fallback. */
+function mapCategoria(
+  subcategory: string,
+  detail: string,
+  categoryGroup: string,
+): Categoria {
   return (
     lookupCategory(subcategory) ??
+    lookupCategory(detail) ??
     lookupCategory(categoryGroup) ??
     (SHEETS_CONFIG.movimientos.fallbackCategory as Categoria)
   )
@@ -75,7 +99,8 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
   const out: SheetsMovimiento[] = []
 
   objects.forEach((row, index) => {
-    const datePaid = (row[col.datePaid] ?? '').slice(0, 10)
+    const datePaid = parseSheetDate(row[col.datePaid] ?? '')
+    const dateAccrual = parseSheetDate(row[col.dateAccrual] ?? '')
     const amountRaw = row[col.amount] ?? ''
     const amount = parseAmount(amountRaw)
     if (!datePaid || !Number.isFinite(amount) || amount === 0) return
@@ -83,18 +108,21 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const merchant = row[col.merchant] ?? ''
     const categoryGroup = row[col.category] ?? ''
     const subcategory = row[col.subcategory] ?? ''
+    const detail = row[col.detail] ?? ''
     const paymentMethod = row[col.paymentMethod] ?? ''
     const currency = (row[col.currency] ?? 'EUR').toUpperCase() || 'EUR'
     const originalRaw = row[col.originalAmount] ?? ''
     const originalAmount = parseAmount(originalRaw)
     const spread = isYes(row[col.spreadOverTime] ?? '')
-    const startDate = (row[col.startDate] ?? '').slice(0, 10) || undefined
-    const endDate = (row[col.endDate] ?? '').slice(0, 10) || undefined
+    const startDate = parseSheetDate(row[col.startDate] ?? '') || undefined
+    const endDate = parseSheetDate(row[col.endDate] ?? '') || undefined
     const daysRuleRaw = row[col.daysRule] ?? ''
 
-    const tipo: MovimientoTipo = cfg.defaultTipo
-    const categoria = mapCategoria(subcategory, categoryGroup)
-    const labelBits = [merchant, subcategory || categoryGroup].filter(Boolean)
+    const tipo: MovimientoTipo = amount < 0 ? 'gasto' : 'ingreso'
+    const categoria = mapCategoria(subcategory, detail, categoryGroup)
+    const labelBits = [merchant, detail || subcategory || categoryGroup].filter(
+      Boolean,
+    )
     const nota = labelBits.join(' · ') || undefined
 
     const id = stableId([
@@ -102,6 +130,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       merchant,
       amountRaw,
       subcategory,
+      detail,
       startDate ?? '',
       endDate ?? '',
       String(index),
@@ -114,6 +143,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       cantidad: Math.abs(amount),
       categoria,
       fecha: datePaid,
+      fechaDevengo: dateAccrual || undefined,
       nota,
       creadoEn: `${datePaid}T12:00:00.000Z`,
       merchant: merchant || undefined,
@@ -124,6 +154,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
         : undefined,
       categoryGroup: categoryGroup || undefined,
       subcategory: subcategory || undefined,
+      detail: detail || undefined,
       spreadOverTime: spread,
       startDate: spread ? startDate : undefined,
       endDate: spread ? endDate : undefined,

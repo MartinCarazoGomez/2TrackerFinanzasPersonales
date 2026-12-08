@@ -74,7 +74,10 @@ export function buildDevengos(movimientos: Movimiento[]): Devengo[] {
 
   for (const m of movimientos) {
     if (!m.spreadOverTime || !m.startDate || !m.endDate) {
-      result.push(toDevengo(m, `${m.id}::cash`, m.fecha, m.cantidad, false))
+      const fechaAsignacion = m.fechaDevengo || m.fecha
+      result.push(
+        toDevengo(m, `${m.id}::cash`, fechaAsignacion, m.cantidad, false),
+      )
       continue
     }
 

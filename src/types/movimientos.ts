@@ -29,8 +29,10 @@ export type Movimiento = {
   /** Importe en EUR (columna Amount (EUR)). */
   cantidad: number
   categoria: Categoria
-  /** Fecha de pago (cash). */
+  /** Fecha de pago (cash) — Fecha Pago. */
   fecha: string
+  /** Fecha de asignación (devengo) — Fecha Devengo. */
+  fechaDevengo?: string
   nota?: string
   creadoEn: string
   personas?: PersonaGasto[]
@@ -40,10 +42,12 @@ export type Movimiento = {
   currency?: string
   /** Importe original en la divisa de pago. */
   originalAmount?: number
-  /** Grupo de la hoja: Personal, Work, My Girlfriend… */
+  /** Persona / Situación en la hoja. */
   categoryGroup?: string
-  /** Subcategoría de la hoja: Housing, Groceries… */
+  /** Qué en la hoja. */
   subcategory?: string
+  /** Detalle en la hoja. */
+  detail?: string
   spreadOverTime?: boolean
   startDate?: string
   endDate?: string
