@@ -106,8 +106,23 @@ export const ICONS = {
   gasolina: () => (
     <Icon d="M6 3h8a1 1 0 0 1 1 1v15h2v-7.2l2.3-2.3V18a2 2 0 0 1-2 2h-3v1H5v-1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h2zm1 2v6h6V5H7zm0 8v6h6v-6H7z" />
   ),
+  // Coche / taxi / uber
+  coche: () => (
+    <Icon d="M6 12V9.5C6 7.6 9 6 12 6s6 1.6 6 3.5V12h1.5l.5 2H19v4h-2v-1H7v1H5v-4H4l.5-2H6zm2 0h8V9.7c-.4-.5-2.1-1.2-4-1.2s-3.6.7-4 1.2V12zm1 3.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+  ),
   taxi: () => (
     <Icon d="M6 12V9.5C6 7.6 9 6 12 6s6 1.6 6 3.5V12h1.5l.5 2H19v4h-2v-1H7v1H5v-4H4l.5-2H6zm2 0h8V9.7c-.4-.5-2.1-1.2-4-1.2s-3.6.7-4 1.2V12zm1 3.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+  ),
+  // Autobús
+  bus: () => (
+    <Icon d="M5 4c0-1.1 3.1-2 7-2s7 .9 7 2v11a2 2 0 0 1-2 2h-.5a2 2 0 1 1-3.5 0h-3A2 2 0 1 1 7.5 17H7a2 2 0 0 1-2-2V4zm2 1.1V10h10V5.1C16.3 4.7 14.3 4.3 12 4.3S7.7 4.7 7 5.1zM7 12v3h2.1a2 2 0 0 1 3.8 0h2.2a2 2 0 0 1 3.8 0H17v-3H7zm1.5 5.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6zm7 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z" />
+  ),
+  // Tren
+  tren: () => (
+    <Icon d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3l1.5 2H16l-1-1.3H9L8 20H4.5L6 18a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm1 2v5h10V5H7zm0 7v3c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-3H7zm2.5 5.2a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
+  ),
+  metro: () => (
+    <Icon d="M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3l1.5 2H16l-1-1.3H9L8 20H4.5L6 18a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm1 2v5h10V5H7zm0 7v3c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-3H7zm2.5 5.2a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />
   ),
   otro: () => (
     <Icon d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
@@ -308,18 +323,68 @@ export function resolveMovimientoIcon(parts: HintParts): IconFn {
   if (
     blob.includes('gasolina') ||
     blob.includes('combustible') ||
-    blob.includes('parking')
+    blob.includes('diesel') ||
+    blob.includes('gasoil') ||
+    blob.includes('repost')
   ) {
     return ICONS.gasolina
   }
   if (
+    blob.includes('parking') ||
+    blob.includes('aparcam') ||
+    blob.includes('estacionamiento')
+  ) {
+    return ICONS.coche
+  }
+  if (
+    blob.includes('tren') ||
+    blob.includes('ave') ||
+    blob.includes('cercania') ||
+    blob.includes('renfe') ||
+    blob.includes('rail')
+  ) {
+    return ICONS.tren
+  }
+  if (
+    blob.includes('metro') ||
+    blob.includes('subway') ||
+    blob.includes('cercanias')
+  ) {
+    return ICONS.metro
+  }
+  if (
+    blob.includes('bus') ||
+    blob.includes('autobus') ||
+    blob.includes('emt') ||
+    blob.includes('interbus') ||
+    blob.includes('alsa')
+  ) {
+    return ICONS.bus
+  }
+  if (
     blob.includes('taxi') ||
     blob.includes('uber') ||
-    blob.includes('cabify')
+    blob.includes('cabify') ||
+    blob.includes('bolt')
   ) {
     return ICONS.taxi
   }
+  if (
+    blob.includes('coche') ||
+    blob.includes('carro') ||
+    blob.includes('auto ') ||
+    blob.includes('vehiculo') ||
+    blob.includes('particular')
+  ) {
+    return ICONS.coche
+  }
   if (blob.includes('moto')) return ICONS.moto
+  if (
+    blob.includes('transporte publico') ||
+    blob.includes('transporte public')
+  ) {
+    return ICONS.bus
+  }
   if (
     blob.includes('vuelo') ||
     blob.includes('avion') ||
