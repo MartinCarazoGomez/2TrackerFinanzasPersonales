@@ -13,7 +13,7 @@ import {
   getRates,
   type DisplayCurrency,
 } from '../lib/fx'
-import type { ActivoTipo, Holding } from '../types/portfolio'
+import type { Holding } from '../types/portfolio'
 import './Movimientos.css'
 import './Portfolio.css'
 
@@ -22,21 +22,28 @@ function isSheet(h: Holding): h is SheetHolding {
 }
 
 type PortfolioFilter =
-  | 'todo'
   | 'cash'
+  | 'volatiles'
   | 'acciones'
-  | 'cash-acciones'
+  | 'fondos'
+  | 'private'
   | 'cripto'
 
-const FILTERS: { id: PortfolioFilter; label: string }[] = [
-  { id: 'todo', label: 'Todo' },
-  { id: 'cash', label: 'Solo cash' },
-  { id: 'acciones', label: 'Acciones' },
-  { id: 'cash-acciones', label: 'Cash + acciones' },
-  { id: 'cripto', label: 'Criptomonedas' },
+const KIND_FILTERS: { id: PortfolioFilter; label: string }[] = [
+  { id: 'acciones', label: 'Solo acciones' },
+  { id: 'fondos', label: 'Solo fondos' },
+  { id: 'private', label: 'Solo private markets' },
+  { id: 'cripto', label: 'Solo criptomonedas' },
 ]
 
-const ACCIONES_TIPOS: ActivoTipo[] = ['accion', 'etf', 'indice', 'bono']
+const FILTER_LABELS: Record<PortfolioFilter, string> = {
+  cash: 'Cash',
+  volatiles: 'Volátiles',
+  acciones: 'Acciones',
+  fondos: 'Fondos',
+  private: 'Private Markets',
+  cripto: 'Cripto',
+}
 
 type MetricId =
   | 'compra-rel'
@@ -125,19 +132,29 @@ function sincePurchase(h: Holding): Move | null {
 
 function matchesFilter(h: Holding, filter: PortfolioFilter): boolean {
   switch (filter) {
-    case 'todo':
-      return true
     case 'cash':
       return h.tipo === 'divisa'
+    case 'volatiles':
+      return h.tipo !== 'divisa'
     case 'acciones':
-      return ACCIONES_TIPOS.includes(h.tipo)
-    case 'cash-acciones':
-      return h.tipo === 'divisa' || ACCIONES_TIPOS.includes(h.tipo)
+      return h.tipo === 'accion' || h.tipo === 'indice'
+    case 'fondos':
+      return h.tipo === 'etf'
+    case 'private':
+      return h.tipo === 'otro'
     case 'cripto':
       return h.tipo === 'crypto'
-    default:
-      return true
   }
+}
+
+function sectionTitle(bucket: Bucket, items: Holding[]): string {
+  if (bucket !== 'mercado') {
+    return BUCKETS.find((item) => item.id === bucket)?.title ?? bucket
+  }
+  const tipos = new Set(items.map((item) => item.tipo))
+  if (tipos.size === 1 && tipos.has('etf')) return 'Fondos'
+  if (![...tipos].some((tipo) => tipo === 'etf')) return 'Acciones'
+  return 'Acciones / ETF'
 }
 
 function formatValor(amount: number, moneda: string): string {
@@ -171,7 +188,7 @@ export function Portfolio() {
   const { holdings, addHolding, removeHolding } = usePortfolio()
   const sheet = usePortfolioSheet()
   const [modalOpen, setModalOpen] = useState(false)
-  const [filter, setFilter] = useState<PortfolioFilter>('todo')
+  const [filter, setFilter] = useState<PortfolioFilter>('volatiles')
   const [displayCurrency, setDisplayCurrency] =
     useState<DisplayCurrency>(readDisplayCurrency)
   const [rates, setRates] = useState<Record<string, number>>({ EUR: 1 })
@@ -187,7 +204,7 @@ export function Portfolio() {
     () => [...sheet.holdings, ...manual],
     [sheet.holdings, manual],
   )
-  const { quotes, tickAt } = useLiveQuotes(manual)
+  const { quotes } = useLiveQuotes(manual)
 
   useEffect(() => {
     let cancelled = false
@@ -244,8 +261,8 @@ export function Portfolio() {
     })).filter((group) => group.items.length > 0)
   }, [filtered])
 
-  const filterLabel =
-    FILTERS.find((f) => f.id === filter)?.label ?? 'Todo'
+  const filterLabel = FILTER_LABELS[filter]
+  const kindFilter = KIND_FILTERS.some((item) => item.id === filter)
 
   const totalDisplay = useMemo(() => {
     let sum = 0
@@ -282,12 +299,6 @@ export function Portfolio() {
     }
     return hasAny ? sum : null
   }, [filtered, quotes, rates, displayCurrency])
-
-  const clock = new Date(tickAt).toLocaleTimeString('es-ES', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
 
   return (
     <section className="page portfolio">
@@ -342,18 +353,39 @@ export function Portfolio() {
       </header>
 
       <div className="portfolio__filters" role="tablist" aria-label="Vista">
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === f.id}
-            className={`portfolio__filter${filter === f.id ? ' is-active' : ''}`}
-            onClick={() => setFilter(f.id)}
-          >
-            {f.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'cash'}
+          className={`portfolio__filter${filter === 'cash' ? ' is-active' : ''}`}
+          onClick={() => setFilter('cash')}
+        >
+          Cash
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'volatiles'}
+          className={`portfolio__filter${filter === 'volatiles' ? ' is-active' : ''}`}
+          onClick={() => setFilter('volatiles')}
+        >
+          Volátiles
+        </button>
+        <select
+          className={`portfolio__filter portfolio__kind${kindFilter ? ' is-active' : ''}`}
+          aria-label="Tipo de activo"
+          value={kindFilter ? filter : 'tipo'}
+          onChange={(e) => setFilter(e.target.value as PortfolioFilter)}
+        >
+          <option value="tipo" disabled>
+            Tipo
+          </option>
+          {KIND_FILTERS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {allHoldings.length > 0 ? (
@@ -368,9 +400,6 @@ export function Portfolio() {
                 : '—'}
             </strong>
           </div>
-          <p className="portfolio__live" aria-live="polite">
-            {sheet.holdings.length > 0 ? 'Valor de la hoja' : `En vivo · ${clock}`}
-          </p>
         </div>
       ) : null}
 
@@ -399,7 +428,7 @@ export function Portfolio() {
           {grouped.map((group) => (
             <section key={group.id} className="holding-group">
               <div className="holding-group__head">
-                <h2>{group.title}</h2>
+                <h2>{sectionTitle(group.id, group.items)}</h2>
                 {group.id === 'mercado' ||
                 (group.id === grouped[0]?.id && !grouped.some((item) => item.id === 'mercado')) ? (
                   <label className="return-metric">
