@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
+import { UpdateBanner } from './components/UpdateBanner'
 import { MovimientosProvider } from './context/MovimientosContext'
 import { PortfolioProvider } from './context/PortfolioContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -30,6 +31,7 @@ export default function App() {
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </main>
+              <UpdateBanner />
               <BottomNav />
             </div>
           </HashRouter>

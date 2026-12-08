@@ -5,6 +5,7 @@ import {
   pingSheetsAppend,
   setSheetsAppendConfig,
 } from '../data/sheetsAppend'
+import { hardRefresh } from '../lib/appUpdate'
 import { APP_NAME } from '../lib/appName'
 import './Ajustes.css'
 
@@ -46,6 +47,21 @@ export function Ajustes() {
           Personaliza el color y la escritura en Google Sheets.
         </p>
       </header>
+
+      <div className="settings-block">
+        <h2 className="settings-block__title">Versión de la app</h2>
+        <p className="settings-block__help">
+          El móvil a veces conserva la página anterior. Este botón pide el
+          HTML nuevo al servidor y recarga esa versión.
+        </p>
+        <button
+          type="button"
+          className="settings-btn settings-btn--primary"
+          onClick={() => void hardRefresh()}
+        >
+          Actualizar la app
+        </button>
+      </div>
 
       <div className="settings-block">
         <h2 className="settings-block__title">Color de acento</h2>
