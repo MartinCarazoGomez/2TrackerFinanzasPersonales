@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from 'react'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
-import { appendMovimientoToSheets } from '../data/sheetsAppend'
+import {
+  appendMovimientoToSheets,
+  isSheetsAppendConfigured,
+} from '../data/sheetsAppend'
 import { fetchMovimientosFromSheets } from '../data/sheetsClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import { buildDevengos } from '../lib/devengo'
@@ -41,6 +44,13 @@ type MovimientosContextValue = {
   getMovimiento: (id: string) => Movimiento | undefined
   /** Guarda en la app y añade una fila en Google Sheets (si está configurado). */
   addMovimiento: (input: NuevoMovimiento) => Promise<boolean>
+  /**
+   * Envío excepcional: añade a Sheets los movimientos elegidos (p. ej. locales
+   * que no llegaron). Devuelve cuántos OK / fallidos.
+   */
+  pushMovimientosToSheets: (
+    ids: string[],
+  ) => Promise<{ ok: number; failed: number; error?: string }>
   removeMovimiento: (id: string) => void
   addPersona: (movimientoId: string, nombre: string) => void
   removePersona: (movimientoId: string, personaId: string) => void
@@ -223,6 +233,70 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     [refreshFromSheets],
   )
 
+  const pushMovimientosToSheets = useCallback(
+    async (ids: string[]) => {
+      const uniqueIds = [...new Set(ids.filter(Boolean))]
+      if (uniqueIds.length === 0) {
+        return { ok: 0, failed: 0, error: 'No hay movimientos seleccionados.' }
+      }
+      if (!isSheetsAppendConfigured()) {
+        setWriteStatus('local')
+        setWriteError(
+          'No hay Escritura Sheets en Ajustes. Configura URL y token.',
+        )
+        return {
+          ok: 0,
+          failed: uniqueIds.length,
+          error: 'Falta configurar Escritura Sheets en Ajustes.',
+        }
+      }
+
+      setWriteStatus('writing')
+      setWriteError(null)
+
+      let okCount = 0
+      let failedCount = 0
+      let lastError: string | undefined
+      const pushed = new Set<string>()
+
+      for (const id of uniqueIds) {
+        const movimiento = movimientos.find((m) => m.id === id)
+        if (!movimiento) {
+          failedCount += 1
+          lastError = 'Movimiento no encontrado.'
+          continue
+        }
+        const result = await appendMovimientoToSheets(movimiento)
+        if (result.ok) {
+          okCount += 1
+          pushed.add(id)
+        } else {
+          failedCount += 1
+          lastError = result.error
+        }
+      }
+
+      if (okCount > 0) {
+        await refreshFromSheets()
+        setMovimientos((prev) => prev.filter((m) => !pushed.has(m.id)))
+      }
+
+      if (failedCount > 0) {
+        setWriteStatus('error')
+        setWriteError(
+          lastError ||
+            `No se pudieron enviar ${failedCount} movimiento${failedCount === 1 ? '' : 's'}.`,
+        )
+      } else {
+        setWriteStatus('ok')
+        setWriteError(null)
+      }
+
+      return { ok: okCount, failed: failedCount, error: lastError }
+    },
+    [movimientos, refreshFromSheets],
+  )
+
   const removeMovimiento = useCallback(
     (id: string) => {
       setMovimientos((prev) => prev.filter((m) => m.id !== id))
@@ -325,6 +399,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       refreshFromSheets,
       getMovimiento,
       addMovimiento,
+      pushMovimientosToSheets,
       removeMovimiento,
       addPersona,
       removePersona,
@@ -341,6 +416,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       refreshFromSheets,
       getMovimiento,
       addMovimiento,
+      pushMovimientosToSheets,
       removeMovimiento,
       addPersona,
       removePersona,

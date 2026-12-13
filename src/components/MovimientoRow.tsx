@@ -8,9 +8,17 @@ import './MovimientoRow.css'
 
 type Props = {
   movimiento: Movimiento
+  selectMode?: boolean
+  selected?: boolean
+  onToggleSelect?: (id: string) => void
 }
 
-export function MovimientoRow({ movimiento }: Props) {
+export function MovimientoRow({
+  movimiento,
+  selectMode = false,
+  selected = false,
+  onToggleSelect,
+}: Props) {
   const { formatEur } = usePreferences()
   const meta = getCategoriaMeta(movimiento.tipo, movimiento.categoria)
   const Icon = resolveMovimientoIcon({
@@ -23,6 +31,7 @@ export function MovimientoRow({ movimiento }: Props) {
     categoryGroup: movimiento.categoryGroup,
   })
   const isIngreso = movimiento.tipo === 'ingreso'
+  const isLocal = movimiento.source === 'local'
   const personas = movimiento.personas ?? []
   const pendientes = personas.filter(
     (p) => p.hasPagado && !p.bizumRecibido,
@@ -51,20 +60,27 @@ export function MovimientoRow({ movimiento }: Props) {
       .filter(Boolean)
       .join(' · ') || meta.label
 
-  return (
-    <Link
-      to={`/movimiento/${movimiento.id}`}
-      className={`mov-row mov-row--${movimiento.tipo}`}
-      aria-label={`${line}: ${formatEur(movimiento.cantidad)}`}
-    >
-      <div className="mov-row__icon" aria-hidden="true">
-        <Icon />
-      </div>
+  const amountLabel = `${isIngreso ? '+' : '−'}${formatEur(movimiento.cantidad)}`
+
+  const body = (
+    <>
+      {selectMode ? (
+        <span
+          className={`mov-row__check${selected ? ' is-on' : ''}`}
+          aria-hidden="true"
+        >
+          {selected ? '✓' : ''}
+        </span>
+      ) : (
+        <div className="mov-row__icon" aria-hidden="true">
+          <Icon />
+        </div>
+      )}
 
       <div className="mov-row__body">
         <span className="mov-row__amount">
-          {isIngreso ? '+' : '−'}
-          {formatEur(movimiento.cantidad)}
+          {amountLabel}
+          {isLocal ? <span className="mov-row__local">Local</span> : null}
         </span>
         <span className="mov-row__detail">{line}</span>
       </div>
@@ -72,6 +88,30 @@ export function MovimientoRow({ movimiento }: Props) {
       <time className="mov-row__date" dateTime={movimiento.fecha}>
         {formatFecha(movimiento.fecha)}
       </time>
+    </>
+  )
+
+  if (selectMode) {
+    return (
+      <button
+        type="button"
+        className={`mov-row mov-row--${movimiento.tipo}${selected ? ' is-selected' : ''}`}
+        aria-pressed={selected}
+        aria-label={`${selected ? 'Quitar' : 'Seleccionar'} ${line}: ${amountLabel}`}
+        onClick={() => onToggleSelect?.(movimiento.id)}
+      >
+        {body}
+      </button>
+    )
+  }
+
+  return (
+    <Link
+      to={`/movimiento/${movimiento.id}`}
+      className={`mov-row mov-row--${movimiento.tipo}`}
+      aria-label={`${line}: ${amountLabel}`}
+    >
+      {body}
     </Link>
   )
 }
