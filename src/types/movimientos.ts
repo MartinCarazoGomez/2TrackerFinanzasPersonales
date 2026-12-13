@@ -1,5 +1,20 @@
 export type MovimientoTipo = 'ingreso' | 'gasto' | 'transferencia'
 
+/** Valor de la columna C «Tipo de operación» en Gastos Martin. */
+export function tipoOperacionSheetLabel(tipo: MovimientoTipo): string {
+  if (tipo === 'ingreso') return 'Ingreso'
+  if (tipo === 'transferencia') return 'Transferencia'
+  return 'Gasto'
+}
+
+export function tipoOperacionFromSheet(raw: string): MovimientoTipo | null {
+  const t = raw.trim().toLowerCase()
+  if (t === 'gasto') return 'gasto'
+  if (t === 'ingreso') return 'ingreso'
+  if (t === 'transferencia') return 'transferencia'
+  return null
+}
+
 type TransferHints = {
   tipo?: MovimientoTipo
   transferFrom?: string
@@ -11,33 +26,40 @@ type TransferHints = {
   amountSigned?: number
 }
 
+function looksLikeTransferencia(m: TransferHints): boolean {
+  const que = (m.subcategory ?? '').trim().toLowerCase()
+  const det = (m.detail ?? '').trim().toLowerCase()
+  const desc = (m.description ?? '').trim().toLowerCase()
+  return (
+    que === 'transferencia' ||
+    det === 'transferencia' ||
+    desc.startsWith('transferencia')
+  )
+}
+
 /**
  * De + Hasta (entre tus cuentas) → transferencia, no suma.
  * Solo Hasta (entra a una cuenta tuya) → ingreso.
  * Solo De (sale de una cuenta tuya) → gasto.
+ * El resto respeta el tipo ya guardado o el signo del importe.
  */
 export function clasificarTipoMovimiento(m: TransferHints): MovimientoTipo {
   const from = m.transferFrom?.trim() ?? ''
   const to = m.transferTo?.trim() ?? ''
-  if (from && to) return 'transferencia'
-  if (from && !to) return 'gasto'
-  if (!from && to) return 'ingreso'
-
-  const descRaw = (m.description ?? '').trim()
-  const desc = descRaw.toLowerCase()
-  const hasArrow = /[→↔]|->|=>/.test(descRaw)
-  if (desc.includes('transferencia') && hasArrow) {
+  if (looksLikeTransferencia(m)) {
+    if (from && to) return 'transferencia'
+    if (from && !to) return 'gasto'
+    if (!from && to) return 'ingreso'
+    const desc = (m.description ?? '').trim().toLowerCase()
+    if (/[→↔]|->|=>/.test(m.description ?? '')) return 'transferencia'
+    if (desc.includes('transferencia desde')) return 'gasto'
+    if (desc.includes('transferencia hasta')) return 'ingreso'
     return 'transferencia'
   }
-  if (desc.includes('transferencia desde')) return 'gasto'
-  if (desc.includes('transferencia hasta')) return 'ingreso'
 
-  const que = (m.subcategory ?? '').trim().toLowerCase()
-  const det = (m.detail ?? '').trim().toLowerCase()
-  if (que === 'transferencia' || det === 'transferencia') {
-    return 'transferencia'
+  if (m.tipo === 'gasto' || m.tipo === 'ingreso' || m.tipo === 'transferencia') {
+    return m.tipo
   }
-  if (m.tipo === 'transferencia') return 'transferencia'
   return (m.amountSigned ?? 0) < 0 ? 'gasto' : 'ingreso'
 }
 

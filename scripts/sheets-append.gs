@@ -142,15 +142,23 @@ function resolveSheet_(ss, data) {
   return ss.getSheets()[0]
 }
 
+function isFormulaHeader_(key) {
+  return key === 'Importe (EUR)'
+}
+
 function appendFields_(sheet, fields) {
   var lastCol = Math.max(sheet.getLastColumn(), 1)
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
-  // Columnas no enviadas (p. ej. «Importe (EUR)»): se rellenan copiando
-  // la fórmula de la fila anterior, no con un valor fijo.
+  // «Importe (EUR)» es fórmula (ahora columna E). Nunca se pisa con un valor.
+  // El resto de columnas no enviadas también copian fórmula si la hay encima.
   var formulaCols = []
   var row = headers.map(function (header, idx) {
     var key = String(header || '').trim()
     if (!key) return ''
+    if (isFormulaHeader_(key)) {
+      formulaCols.push(idx + 1)
+      return ''
+    }
     if (Object.prototype.hasOwnProperty.call(fields, key)) {
       return fields[key]
     }

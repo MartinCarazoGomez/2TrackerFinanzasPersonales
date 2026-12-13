@@ -1,6 +1,7 @@
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import type { Categoria, Movimiento, MovimientoTipo } from '../types/movimientos'
+import { tipoOperacionSheetLabel } from '../types/movimientos'
 
 const URL_KEY = `${APP_STORAGE_PREFIX}-sheets-append-url`
 const TOKEN_KEY = `${APP_STORAGE_PREFIX}-sheets-append-token`
@@ -92,7 +93,7 @@ export function movimientoToSheetFields(
   const col = SHEETS_CONFIG.movimientos.columns
   const isTransfer = m.tipo === 'transferencia'
   const isIngreso = m.tipo === 'ingreso'
-  // Solo escribimos Importe Original (C). Importe (EUR) (D) es fórmula en Sheets.
+  // Importe Original (D). Importe (EUR) (E) es fórmula (D + F Moneda).
   const originalBase =
     m.originalAmount != null ? m.originalAmount : m.cantidad
   const original = isTransfer
@@ -122,8 +123,9 @@ export function movimientoToSheetFields(
   return {
     [col.datePaid]: fechaPago,
     [col.dateAccrual]: fechaDevengo,
+    [col.tipoOperacion]: tipoOperacionSheetLabel(m.tipo),
     [col.originalAmount]: original,
-    // No enviar col.amount («Importe (EUR)»): la hoja calcula D desde C+E.
+    // No enviar col.amount («Importe (EUR)»): la hoja calcula E desde D+F.
     [col.currency]: currency,
     [col.merchant]: merchant,
     [col.description]: m.description || '',

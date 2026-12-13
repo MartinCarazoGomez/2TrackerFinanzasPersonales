@@ -265,8 +265,8 @@
 }
 
 .wizard-tipo__btn.is-transfer {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  background: var(--transfer-soft);
+  color: var(--transfer);
 }
 
 .wizard-transfer {

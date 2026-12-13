@@ -66,6 +66,7 @@ export function rowsToObjects(rows: string[][]): Record<string, string>[] {
 export function parseAmount(raw: string): number {
   const cleaned = raw
     .replace(/[€$£\s]/g, '')
+    .replace(/\u2212/g, '-') // minus Unicode (−) → signo ASCII
     .replace(/\.(?=.*\.)/g, '') // miles con puntos: 1.700,00 → luego coma
     .replace(',', '.')
   // Si quedó estilo US "1,700.00" tras quitar €:

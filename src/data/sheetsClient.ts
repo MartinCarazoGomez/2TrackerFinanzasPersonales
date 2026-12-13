@@ -6,7 +6,10 @@ import type {
   Movimiento,
   MovimientoTipo,
 } from '../types/movimientos'
-import { clasificarTipoMovimiento } from '../types/movimientos'
+import {
+  clasificarTipoMovimiento,
+  tipoOperacionFromSheet,
+} from '../types/movimientos'
 
 function csvUrl(gid: number): string {
   const id = SHEETS_CONFIG.spreadsheetId
@@ -93,15 +96,18 @@ export type SheetsMovimiento = Movimiento & { source: 'sheets' }
 
 /** Catálogo de opciones de la pestaña Listas (orden de la hoja). */
 export type ListasCatalog = {
+  tiposOperacion: string[]
   personas: string[]
   metodosPago: string[]
   monedas: string[]
   ques: string[]
-  /** Detalle agrupado por Qué (Editable) — columnas H+I. */
+  /** Detalle agrupado por Qué (Editable) — columnas I+J. */
   detailsByQue: Record<string, string[]>
   bancos: string[]
   repartir: string[]
   reglasDias: string[]
+  /** 1 unidad de esa moneda → EUR (columna Tipo de Cambio a EUR). */
+  tipoCambios: Record<string, number>
 }
 
 function uniquePreserveOrder(
@@ -132,7 +138,7 @@ function colValues(
 
 /**
  * Lee toda la pestaña Listas de una vez.
- * A Persona | B Método | C Moneda | G Qué únicos | H+I Qué/Detalle | J Bancos
+ * A Tipo | B Persona | C Método | D Moneda | H Qué únicos | I+J Qué/Detalle | K Bancos
  */
 export async function fetchListasCatalog(): Promise<ListasCatalog> {
   const cfg = SHEETS_CONFIG.listas
@@ -161,7 +167,19 @@ export async function fetchListasCatalog(): Promise<ListasCatalog> {
     detailsByQue[bagKey].push(detalle)
   }
 
+  const tipoCambios: Record<string, number> = { EUR: 1 }
+  for (const row of objects) {
+    const mon = (row[col.moneda] ?? '').trim().toUpperCase()
+    const fx = parseAmount(row[col.tipoCambioEur] ?? '')
+    if (!mon || !Number.isFinite(fx) || fx <= 0) continue
+    if (tipoCambios[mon] == null) tipoCambios[mon] = fx
+  }
+
   return {
+    tiposOperacion: uniquePreserveOrder(
+      colValues(objects, col.tipoOperacion),
+      [col.tipoOperacion],
+    ),
     personas: uniquePreserveOrder(colValues(objects, col.persona), [
       col.persona,
     ]),
@@ -185,6 +203,7 @@ export async function fetchListasCatalog(): Promise<ListasCatalog> {
     reglasDias: uniquePreserveOrder(colValues(objects, col.reglaDias), [
       col.reglaDias,
     ]),
+    tipoCambios,
   }
 }
 
@@ -212,7 +231,12 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const datePaid = parseSheetDate(row[col.datePaid] ?? '')
     const dateAccrual = parseSheetDate(row[col.dateAccrual] ?? '')
     const amountRaw = row[col.amount] ?? ''
-    const amount = parseAmount(amountRaw)
+    const originalRaw = row[col.originalAmount] ?? ''
+    const amountEur = parseAmount(amountRaw)
+    const originalAmount = parseAmount(originalRaw)
+    const amount = Number.isFinite(amountEur) && amountEur !== 0
+      ? amountEur
+      : originalAmount
     if (!datePaid || !Number.isFinite(amount) || amount === 0) return
 
     const merchant = row[col.merchant] ?? ''
@@ -224,21 +248,26 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const transferFrom = row[col.transferFrom] ?? ''
     const transferTo = row[col.transferTo] ?? ''
     const currency = (row[col.currency] ?? 'EUR').toUpperCase() || 'EUR'
-    const originalRaw = row[col.originalAmount] ?? ''
-    const originalAmount = parseAmount(originalRaw)
     const spread = isYes(row[col.spreadOverTime] ?? '')
     const startDate = parseSheetDate(row[col.startDate] ?? '') || undefined
     const endDate = parseSheetDate(row[col.endDate] ?? '') || undefined
     const daysRuleRaw = row[col.daysRule] ?? ''
 
-    const tipo: MovimientoTipo = clasificarTipoMovimiento({
-      transferFrom: transferFrom || undefined,
-      transferTo: transferTo || undefined,
-      subcategory: subcategory || undefined,
-      detail: detail || undefined,
-      description: description || undefined,
-      amountSigned: amount,
-    })
+    const tipoFromCol =
+      tipoOperacionFromSheet(row[col.tipoOperacion] ?? '') ?? undefined
+    const tipo: MovimientoTipo =
+      tipoFromCol ??
+      clasificarTipoMovimiento({
+        transferFrom: transferFrom || undefined,
+        transferTo: transferTo || undefined,
+        subcategory: subcategory || undefined,
+        detail: detail || undefined,
+        description: description || undefined,
+        amountSigned:
+          Number.isFinite(originalAmount) && originalAmount !== 0
+            ? originalAmount
+            : amount,
+      })
     const categoria = mapCategoria(subcategory, detail, categoryGroup)
     const labelBits = [merchant, detail || subcategory || categoryGroup].filter(
       Boolean,

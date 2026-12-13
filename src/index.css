@@ -29,6 +29,8 @@
 :root {
   --accent: #0d9488;
   --accent-soft: color-mix(in srgb, #0d9488 14%, transparent);
+  --transfer: #1e3a8a;
+  --transfer-soft: color-mix(in srgb, #1e3a8a 16%, transparent);
   --bg: #f3f6f4;
   --bg-accent: color-mix(in srgb, #0d9488 18%, #f3f6f4);
   --surface: #ffffff;

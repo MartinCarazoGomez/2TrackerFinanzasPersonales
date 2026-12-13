@@ -36,7 +36,7 @@
 }
 
 .detalle__icon--transferencia {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: var(--transfer-soft);
 }
 
 .detalle__header h1 {
@@ -57,7 +57,7 @@
 }
 
 .detalle__amount--transferencia {
-  color: var(--accent);
+  color: var(--transfer);
 }
 
 .detalle__line {

@@ -84,7 +84,7 @@
 }
 
 .mov-row--transferencia .mov-row__icon {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: var(--transfer-soft);
 }
 
 .mov-row__body {
@@ -110,7 +110,7 @@
 }
 
 .mov-row--transferencia .mov-row__amount {
-  color: var(--accent);
+  color: var(--transfer);
 }
 
 .mov-row__detail {

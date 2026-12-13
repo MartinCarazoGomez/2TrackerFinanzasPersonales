@@ -5,10 +5,11 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  *
  * Hoja actual (gid 0) cabeceras:
- * Fecha Pago | Fecha Devengo | Importe Original | Importe (EUR) | Moneda |
- * Comercio - Deudor | Persona / Situación | Qué | Detalle | Descripción |
- * Método de Pago | Transferencia De | Transferencia Hasta |
- * ¿Repartir en el tiempo? | Fecha Inicio | Fecha Fin | Regla de Días
+ * A Fecha Pago | B Fecha Devengo | C Tipo de operación |
+ * D Importe Original | E Importe (EUR) (fórmula) | F Moneda |
+ * G Comercio - Deudor | H Persona / Situación | I Qué | J Detalle |
+ * K Descripción | L Método de Pago | M Transferencia De | N Transferencia Hasta |
+ * O ¿Repartir en el tiempo? | P Fecha Inicio | Q Fecha Fin | R Regla de Días
  */
 
 export const SHEETS_CONFIG = {
@@ -42,10 +43,12 @@ export const SHEETS_CONFIG = {
     columns: {
       datePaid: 'Fecha Pago',
       dateAccrual: 'Fecha Devengo',
+      /** C: Gasto | Ingreso | Transferencia */
+      tipoOperacion: 'Tipo de operación',
       originalAmount: 'Importe Original',
       /**
-       * Importe en EUR (columna D): fórmula en Sheets a partir de
-       * Importe Original (C) + Moneda (E). La app NO escribe esta columna.
+       * Importe en EUR (columna E): fórmula en Sheets a partir de
+       * Importe Original (D) + Moneda (F). La app NO escribe esta columna.
        */
       amount: 'Importe (EUR)',
       currency: 'Moneda',
@@ -111,6 +114,7 @@ export const SHEETS_CONFIG = {
       Otro: 'otro',
       Other: 'otro',
       Transferencia: 'otro',
+      Online: 'otro',
       // Detalle → Qué aproximado
       Desayuno: 'alimento',
       Comida: 'alimento',
@@ -169,17 +173,19 @@ export const SHEETS_CONFIG = {
 
   /**
    * Pestaña Listas (misma hoja Gastos Martin) — fuente de opciones del wizard.
-   * A Persona / Situación | B Método de Pago | C Moneda |
-   * E ¿Repartir…? | F Regla de Días | G Qué (Únicos) |
-   * H Qué (Editable) | I Detalle | J Bancos
+   * A Tipo de operación | B Persona / Situación | C Método de Pago | D Moneda |
+   * E Tipo de Cambio a EUR | F ¿Repartir…? | G Regla de Días |
+   * H Qué (Únicos) | I Qué (Editable) | J Detalle | K Bancos
    */
   listas: {
     gid: 3,
     sheetName: 'Listas',
     columns: {
+      tipoOperacion: 'Tipo de operación',
       persona: 'Persona / Situación',
       metodoPago: 'Método de Pago',
       moneda: 'Moneda',
+      tipoCambioEur: 'Tipo de Cambio a EUR',
       repartir: '¿Repartir en el tiempo?',
       reglaDias: 'Regla de Días',
       queUnicos: 'Qué (Únicos)',

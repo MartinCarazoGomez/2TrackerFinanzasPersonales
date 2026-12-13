@@ -397,6 +397,10 @@ export function AddMovimientoModal({
 
   async function resolveEur(original: number, code: string): Promise<number> {
     if (code === 'EUR') return original
+    const listed = listas?.tipoCambios?.[code]
+    if (Number.isFinite(listed) && listed && listed > 0) {
+      return original * listed
+    }
     const fx = await getRates('EUR')
     return convertAmount(original, code, 'EUR', fx.rates, 'EUR')
   }
@@ -525,6 +529,7 @@ export function AddMovimientoModal({
       const base =
         prev ??
         ({
+          tiposOperacion: [],
           personas: [],
           metodosPago: [],
           monedas: ['EUR'],
@@ -533,6 +538,7 @@ export function AddMovimientoModal({
           bancos: [],
           repartir: [],
           reglasDias: [],
+          tipoCambios: { EUR: 1 },
         } satisfies ListasCatalog)
       const exists = base.bancos.some(
         (b) => b.trim().toLowerCase() === value.toLowerCase(),

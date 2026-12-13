@@ -18,6 +18,7 @@ export const QUE_LABELS = [
   'Ocio',
   'Viajes',
   'Suscripciones',
+  'Online',
   'Otro',
 ] as const
 
@@ -34,7 +35,7 @@ export const PERSONA_LABELS = [
 export type SheetFieldOptions = {
   personas: string[]
   ques: string[]
-  /** Detalles por “Qué”, preferentemente de Listas H+I. */
+  /** Detalles por “Qué”, preferentemente de Listas I+J. */
   detailsByQue: Record<string, string[]>
   bancos: string[]
   currencies: string[]
@@ -143,6 +144,7 @@ export function sheetFieldOptionsFromMovimientos(
 ): SheetFieldOptions {
   return sheetFieldOptionsFromListas(
     {
+      tiposOperacion: ['Ingreso', 'Gasto', 'Transferencia'],
       personas: [...PERSONA_LABELS],
       metodosPago: [],
       monedas: ['EUR'],
@@ -151,6 +153,7 @@ export function sheetFieldOptionsFromMovimientos(
       bancos: bancosFromListas,
       repartir: [],
       reglasDias: [],
+      tipoCambios: { EUR: 1 },
     },
     movimientos,
   )
