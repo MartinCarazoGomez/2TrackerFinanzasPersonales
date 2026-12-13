@@ -43,7 +43,10 @@ export const SHEETS_CONFIG = {
       datePaid: 'Fecha Pago',
       dateAccrual: 'Fecha Devengo',
       originalAmount: 'Importe Original',
-      /** Importe ya convertido a euros. */
+      /**
+       * Importe en EUR (columna D): fórmula en Sheets a partir de
+       * Importe Original (C) + Moneda (E). La app NO escribe esta columna.
+       */
       amount: 'Importe (EUR)',
       currency: 'Moneda',
       merchant: 'Comercio - Deudor',
@@ -107,6 +110,7 @@ export const SHEETS_CONFIG = {
       Suscripciones: 'suscripciones',
       Otro: 'otro',
       Other: 'otro',
+      Transferencia: 'otro',
       // Detalle → Qué aproximado
       Desayuno: 'alimento',
       Comida: 'alimento',

@@ -161,8 +161,9 @@ function DevengoRow({ d }: { d: Devengo }) {
       </div>
       <div className="mov-row__body">
         <span className="mov-row__amount">
-          {d.tipo === 'ingreso' ? '+' : '−'}
-          {formatEur(d.cantidad)}
+          {d.tipo === 'transferencia'
+            ? formatEur(d.cantidad)
+            : `${d.tipo === 'ingreso' ? '+' : '−'}${formatEur(d.cantidad)}`}
         </span>
         <span className="mov-row__detail">{line}</span>
       </div>

@@ -83,6 +83,10 @@
   background: #15803d14;
 }
 
+.mov-row--transferencia .mov-row__icon {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .mov-row__body {
   display: flex;
   flex-direction: column;
@@ -103,6 +107,10 @@
 
 .mov-row--ingreso .mov-row__amount {
   color: #15803d;
+}
+
+.mov-row--transferencia .mov-row__amount {
+  color: var(--accent);
 }
 
 .mov-row__detail {

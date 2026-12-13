@@ -64,8 +64,9 @@ type Step =
   | 'fechas'
   | 'prorrateo'
   | 'transfer'
+  | 'transferDesc'
 
-const STEPS_TRANSFER: Step[] = ['tipo', 'importe', 'transfer']
+const STEPS_TRANSFER: Step[] = ['tipo', 'importe', 'transfer', 'transferDesc']
 
 const STEP_TITLE: Record<Step, string> = {
   tipo: '¿Qué quieres registrar?',
@@ -79,6 +80,14 @@ const STEP_TITLE: Record<Step, string> = {
   fechas: 'Fechas',
   prorrateo: 'Cómo se reparte',
   transfer: 'Transferencia',
+  transferDesc: 'Descripción',
+}
+
+function transferPrefix(from: string, to: string): string {
+  if (from && to) return `Transferencia ${from} → ${to}`
+  if (from) return `Transferencia desde ${from}`
+  if (to) return `Transferencia hasta ${to}`
+  return 'Transferencia'
 }
 
 function titleForStep(step: Step, que: string): string {
@@ -148,6 +157,7 @@ export function AddMovimientoModal({
   const [paymentMethod, setPaymentMethod] = useState('')
   const [transferFrom, setTransferFrom] = useState('')
   const [transferTo, setTransferTo] = useState('')
+  const [transferExtra, setTransferExtra] = useState('')
   const [paidToday, setPaidToday] = useState(true)
   const [accruedToday, setAccruedToday] = useState(true)
   const [spreadOverTime, setSpreadOverTime] = useState(false)
@@ -178,6 +188,7 @@ export function AddMovimientoModal({
     setPaymentMethod('')
     setTransferFrom('')
     setTransferTo('')
+    setTransferExtra('')
     setPaidToday(true)
     setAccruedToday(true)
     setSpreadOverTime(false)
@@ -255,6 +266,7 @@ export function AddMovimientoModal({
     setPaymentMethod('')
     setTransferFrom('')
     setTransferTo('')
+    setTransferExtra('')
     setPaidToday(true)
     setAccruedToday(true)
     setSpreadOverTime(false)
@@ -267,6 +279,18 @@ export function AddMovimientoModal({
     setCustomBank('')
     setError(null)
     setStep('importe')
+  }
+
+  function continueFromTransferBanks() {
+    const from = transferFrom.trim()
+    const to = transferTo.trim()
+    if (!from && !to) {
+      setError('Elige al menos Transferencia De o Transferencia Hasta.')
+      return
+    }
+    setTransferExtra('')
+    setError(null)
+    setStep('transferDesc')
   }
 
   function pushKey(key: string) {
@@ -441,6 +465,7 @@ export function AddMovimientoModal({
     const to = transferTo.trim()
     if (!from && !to) {
       setError('Elige al menos Transferencia De o Transferencia Hasta.')
+      setStep('transfer')
       return
     }
     const original = amountValue()
@@ -450,31 +475,26 @@ export function AddMovimientoModal({
       return
     }
 
-    // Solo De → gasto (−). Solo Hasta → ingreso (+). Ambos → gasto (sale de De).
-    const tipo: MovimientoTipo = !from && to ? 'ingreso' : 'gasto'
+    const prefix = transferPrefix(from, to)
+    const extra = transferExtra.trim()
+    const label = extra ? `${prefix} ${extra}` : prefix
 
     setSaving(true)
     setError(null)
     try {
       const code = currency.toUpperCase() || 'EUR'
       const eur = await resolveEur(original, code)
-      const label =
-        from && to
-          ? `Transferencia ${from} → ${to}`
-          : from
-            ? `Transferencia desde ${from}`
-            : `Transferencia hasta ${to}`
       const ok = await onSave({
-        tipo,
+        tipo: 'transferencia',
         cantidad: eur,
         originalAmount: original,
         currency: code,
-        categoria: 'otro',
+        categoria: categoriaFromQue('Transferencia'),
         fecha: todayISO(),
         description: label,
         merchant: from || to || undefined,
         categoryGroup: 'Yo mismo',
-        subcategory: 'Otro',
+        subcategory: 'Transferencia',
         detail: 'Transferencia',
         nota: label,
         transferFrom: from || undefined,
@@ -887,7 +907,8 @@ export function AddMovimientoModal({
         {step === 'transfer' ? (
           <div className="wizard-transfer">
             <p className="wizard-transfer__hint">
-              Elige uno o los dos. Solo De = gasto (−). Solo Hasta = ingreso (+).
+              Elige uno o los dos. La transferencia se guarda como importe
+              positivo (sin +/−) en la app y en Sheets.
             </p>
 
             <div className="wizard-transfer__block">
@@ -974,6 +995,44 @@ export function AddMovimientoModal({
               type="button"
               className="wizard-submit"
               disabled={!canSaveTransfer || saving}
+              onClick={continueFromTransferBanks}
+            >
+              Descripción →
+            </button>
+          </div>
+        ) : null}
+
+        {step === 'transferDesc' ? (
+          <div className="wizard-transfer-desc">
+            <p className="wizard-transfer__hint">
+              Qué y Detalle: Transferencia. Puedes ampliar la descripción a la
+              derecha.
+            </p>
+            <div className="wizard-transfer-desc__row">
+              <span className="wizard-transfer-desc__prefix" title={transferPrefix(transferFrom.trim(), transferTo.trim())}>
+                {transferPrefix(transferFrom.trim(), transferTo.trim())}
+              </span>
+              <input
+                type="text"
+                className="wizard-transfer-desc__extra"
+                value={transferExtra}
+                placeholder="nota opcional…"
+                maxLength={80}
+                autoFocus
+                disabled={saving}
+                onChange={(e) => setTransferExtra(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void finishTransfer()
+                  }
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              className="wizard-submit"
+              disabled={saving || !canSaveTransfer}
               onClick={() => void finishTransfer()}
             >
               {saving ? 'Guardando…' : 'Guardar transferencia'}
@@ -987,7 +1046,8 @@ export function AddMovimientoModal({
         step !== 'comercio' &&
         step !== 'fechas' &&
         step !== 'prorrateo' &&
-        step !== 'transfer' ? (
+        step !== 'transfer' &&
+        step !== 'transferDesc' ? (
           <div className="wizard-pick">
             {step === 'plataforma' ? (
               <p className="wizard-transfer__hint">

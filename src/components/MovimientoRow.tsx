@@ -30,6 +30,7 @@ export function MovimientoRow({
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
+  const isTransfer = movimiento.tipo === 'transferencia'
   const isIngreso = movimiento.tipo === 'ingreso'
   const isLocal = movimiento.source === 'local'
   const personas = movimiento.personas ?? []
@@ -60,7 +61,9 @@ export function MovimientoRow({
       .filter(Boolean)
       .join(' · ') || meta.label
 
-  const amountLabel = `${isIngreso ? '+' : '−'}${formatEur(movimiento.cantidad)}`
+  const amountLabel = isTransfer
+    ? formatEur(movimiento.cantidad)
+    : `${isIngreso ? '+' : '−'}${formatEur(movimiento.cantidad)}`
 
   const body = (
     <>

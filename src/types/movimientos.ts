@@ -1,4 +1,19 @@
-export type MovimientoTipo = 'ingreso' | 'gasto'
+export type MovimientoTipo = 'ingreso' | 'gasto' | 'transferencia'
+
+/** Detecta transferencia por columnas De/Hasta o Qué/Detalle. */
+export function isTransferenciaMovimiento(m: {
+  tipo?: MovimientoTipo
+  transferFrom?: string
+  transferTo?: string
+  subcategory?: string
+  detail?: string
+}): boolean {
+  if (m.tipo === 'transferencia') return true
+  if (m.transferFrom?.trim() || m.transferTo?.trim()) return true
+  const que = m.subcategory?.trim().toLowerCase()
+  const det = m.detail?.trim().toLowerCase()
+  return que === 'transferencia' || det === 'transferencia'
+}
 
 /** Coincide con la columna “Qué” de la hoja (mismas para gasto e ingreso). */
 export type Categoria =

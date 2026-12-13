@@ -90,13 +90,18 @@ export function movimientoToSheetFields(
   >,
 ): AppendFields {
   const col = SHEETS_CONFIG.movimientos.columns
+  const isTransfer =
+    m.tipo === 'transferencia' ||
+    Boolean(m.transferFrom?.trim() || m.transferTo?.trim())
   const isIngreso = m.tipo === 'ingreso'
-  const signed = isIngreso ? Math.abs(m.cantidad) : -Math.abs(m.cantidad)
-  const original = m.originalAmount != null
-    ? isIngreso
-      ? Math.abs(m.originalAmount)
-      : -Math.abs(m.originalAmount)
-    : signed
+  // Solo escribimos Importe Original (C). Importe (EUR) (D) es fórmula en Sheets.
+  const originalBase =
+    m.originalAmount != null ? m.originalAmount : m.cantidad
+  const original = isTransfer
+    ? Math.abs(originalBase)
+    : isIngreso
+      ? Math.abs(originalBase)
+      : -Math.abs(originalBase)
   const que =
     m.subcategory ||
     QUE_BY_CATEGORIA[m.categoria] ||
@@ -120,7 +125,7 @@ export function movimientoToSheetFields(
     [col.datePaid]: fechaPago,
     [col.dateAccrual]: fechaDevengo,
     [col.originalAmount]: original,
-    [col.amount]: signed,
+    // No enviar col.amount («Importe (EUR)»): la hoja calcula D desde C+E.
     [col.currency]: currency,
     [col.merchant]: merchant,
     [col.description]: m.description || '',

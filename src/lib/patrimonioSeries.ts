@@ -41,7 +41,7 @@ export type PatrimonioModel = {
 
 type FlowMovement = {
   fecha: string
-  tipo: 'ingreso' | 'gasto'
+  tipo: 'ingreso' | 'gasto' | 'transferencia'
   /** Importe en euros. */
   cantidad: number
 }
@@ -178,6 +178,7 @@ export function buildPatrimonioModel(
     if (!isISODate(m.fecha)) continue
     const amount = toDisplay(Math.abs(m.cantidad), 'EUR', display, rates, ratesBase)
     if (!Number.isFinite(amount)) continue
+    if (m.tipo === 'transferencia') continue
     if (m.tipo === 'ingreso') {
       ingresos.push({ fecha: m.fecha, amount })
       cashByDate.set(m.fecha, (cashByDate.get(m.fecha) ?? 0) + amount)

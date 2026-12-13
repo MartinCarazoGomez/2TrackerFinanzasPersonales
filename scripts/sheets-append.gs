@@ -145,12 +145,16 @@ function resolveSheet_(ss, data) {
 function appendFields_(sheet, fields) {
   var lastCol = Math.max(sheet.getLastColumn(), 1)
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
-  var row = headers.map(function (header) {
+  // Columnas no enviadas (p. ej. «Importe (EUR)»): se rellenan copiando
+  // la fórmula de la fila anterior, no con un valor fijo.
+  var formulaCols = []
+  var row = headers.map(function (header, idx) {
     var key = String(header || '').trim()
     if (!key) return ''
     if (Object.prototype.hasOwnProperty.call(fields, key)) {
       return fields[key]
     }
+    formulaCols.push(idx + 1)
     return ''
   })
   // No usar appendRow: Sheets cuenta formato/celdas vacías y salta a la fila 1000+.
@@ -158,6 +162,21 @@ function appendFields_(sheet, fields) {
   // getRange(row, column, numRows, numColumns) — 3º/4º son tamaños, no índices finales.
   var nextRow = findNextDataRow_(sheet)
   sheet.getRange(nextRow, 1, 1, row.length).setValues([row])
+
+  var prevRow = nextRow - 1
+  if (prevRow >= 2 && formulaCols.length > 0) {
+    for (var i = 0; i < formulaCols.length; i++) {
+      var col = formulaCols[i]
+      var prevCell = sheet.getRange(prevRow, col)
+      if (prevCell.getFormula()) {
+        prevCell.copyTo(
+          sheet.getRange(nextRow, col),
+          SpreadsheetApp.CopyPasteType.PASTE_FORMULA,
+          false,
+        )
+      }
+    }
+  }
 }
 
 /** Primera fila vacía debajo de los datos reales (columna A = Fecha Pago). */

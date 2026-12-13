@@ -35,6 +35,10 @@
   background: #15803d14;
 }
 
+.detalle__icon--transferencia {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .detalle__header h1 {
   margin: 0.15rem 0 0;
   font-family: var(--font-display);
@@ -50,6 +54,10 @@
 
 .detalle__amount--ingreso {
   color: #15803d;
+}
+
+.detalle__amount--transferencia {
+  color: var(--accent);
 }
 
 .detalle__line {

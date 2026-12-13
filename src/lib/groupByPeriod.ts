@@ -111,14 +111,15 @@ export function groupByMonthAndWeek<T extends WithFecha>(items: T[]): MonthGroup
   })
 }
 
-export function sumByTipo<T extends { tipo: 'ingreso' | 'gasto'; cantidad: number }>(
-  items: T[],
-): { ingresos: number; gastos: number } {
+export function sumByTipo<
+  T extends { tipo: 'ingreso' | 'gasto' | 'transferencia'; cantidad: number },
+>(items: T[]): { ingresos: number; gastos: number } {
   let ingresos = 0
   let gastos = 0
   for (const item of items) {
     if (item.tipo === 'ingreso') ingresos += item.cantidad
-    else gastos += item.cantidad
+    else if (item.tipo === 'gasto') gastos += item.cantidad
+    // transferencias: nominales, no suman a ingresos ni gastos
   }
   return { ingresos, gastos }
 }

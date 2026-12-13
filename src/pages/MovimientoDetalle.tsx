@@ -38,6 +38,7 @@ export function MovimientoDetalle() {
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
+  const isTransfer = movimiento.tipo === 'transferencia'
   const isGasto = movimiento.tipo === 'gasto'
   const personas = movimiento.personas ?? []
   const line = formatMovimientoLine({
@@ -53,6 +54,14 @@ export function MovimientoDetalle() {
     fechaDevengo: movimiento.fechaDevengo,
     spreadOverTime: movimiento.spreadOverTime,
   })
+  const amountClass = isTransfer
+    ? 'detalle__amount--transferencia'
+    : isGasto
+      ? 'detalle__amount--gasto'
+      : 'detalle__amount--ingreso'
+  const amountLabel = isTransfer
+    ? formatEur(movimiento.cantidad)
+    : `${isGasto ? '−' : '+'}${formatEur(movimiento.cantidad)}`
 
   function handleAddPersona(e: FormEvent) {
     e.preventDefault()
@@ -73,16 +82,9 @@ export function MovimientoDetalle() {
         </div>
         <div>
           <p className="page__eyebrow">
-            {APP_NAME} · {meta.label}
+            {APP_NAME} · {isTransfer ? 'Transferencia' : meta.label}
           </p>
-          <h1
-            className={
-              isGasto ? 'detalle__amount--gasto' : 'detalle__amount--ingreso'
-            }
-          >
-            {isGasto ? '−' : '+'}
-            {formatEur(movimiento.cantidad)}
-          </h1>
+          <h1 className={amountClass}>{amountLabel}</h1>
           {line ? <p className="detalle__line">{line}</p> : null}
           <p className="detalle__meta">
             Pagado{' '}
