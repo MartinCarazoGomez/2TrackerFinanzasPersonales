@@ -6,6 +6,7 @@ import {
   getSheetsAppendConfig,
   pingSheetsAppend,
   setSheetsAppendConfig,
+  type SheetsPingResult,
 } from '../data/sheetsAppend'
 import { hardRefresh } from '../lib/appUpdate'
 import { APP_NAME } from '../lib/appName'
@@ -27,27 +28,23 @@ export function Ajustes() {
   const [appendUrl, setAppendUrl] = useState(initial.url)
   const [appendToken, setAppendToken] = useState(initial.token)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
-  const [testMsg, setTestMsg] = useState<string | null>(null)
+  const [pingResult, setPingResult] = useState<SheetsPingResult | null>(null)
   const [testing, setTesting] = useState(false)
 
   function handleSaveAppend(e: FormEvent) {
     e.preventDefault()
     setSheetsAppendConfig({ url: appendUrl, token: appendToken })
     setSaveMsg('Guardado en este dispositivo.')
-    setTestMsg(null)
+    setPingResult(null)
   }
 
   async function handleTest() {
     setSheetsAppendConfig({ url: appendUrl, token: appendToken })
     setTesting(true)
-    setTestMsg(null)
+    setPingResult(null)
     const result = await pingSheetsAppend()
     setTesting(false)
-    setTestMsg(
-      result.ok
-        ? 'Conexión OK. El script responde.'
-        : result.error || 'Falló la prueba.',
-    )
+    setPingResult(result)
   }
 
   return (
@@ -145,6 +142,11 @@ export function Ajustes() {
             (o Administrar → Nueva versión si ya existía).
           </li>
           <li>Copia la URL que termina en <code>/exec</code>.</li>
+          <li>
+            Tras pegar o cambiar el script: siempre{' '}
+            <strong>nueva versión</strong> de la implementación, si no el ping
+            del token no entra.
+          </li>
         </ol>
 
         <form className="settings-form" onSubmit={handleSaveAppend}>
@@ -183,12 +185,28 @@ export function Ajustes() {
             </button>
           </div>
           {saveMsg ? <p className="settings-msg is-ok">{saveMsg}</p> : null}
-          {testMsg ? (
-            <p
-              className={`settings-msg ${testMsg.startsWith('Conexión') ? 'is-ok' : 'is-err'}`}
-            >
-              {testMsg}
-            </p>
+          {pingResult ? (
+            <div className="settings-checks" aria-live="polite">
+              <p
+                className={`settings-check is-${pingResult.url.status === 'ok' ? 'ok' : 'err'}`}
+              >
+                <strong>{pingResult.url.label}</strong>
+                {pingResult.url.detail ? (
+                  <span>{pingResult.url.detail}</span>
+                ) : null}
+              </p>
+              <p
+                className={`settings-check is-${pingResult.token.status === 'ok' ? 'ok' : 'err'}`}
+              >
+                <strong>{pingResult.token.label}</strong>
+                {pingResult.token.detail ? (
+                  <span>{pingResult.token.detail}</span>
+                ) : null}
+              </p>
+              {pingResult.ok ? (
+                <p className="settings-msg is-ok">Conexión OK.</p>
+              ) : null}
+            </div>
           ) : null}
         </form>
       </div>

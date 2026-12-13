@@ -31,6 +31,11 @@ function doPost(e) {
       return json_({ ok: false, error: 'unauthorized' })
     }
 
+    // Solo comprueba URL + token (Ajustes → Probar conexión).
+    if (data.action === 'ping') {
+      return json_({ ok: true, service: 'tracker-finanzas-append', ping: true })
+    }
+
     if (data.action === 'trade') {
       return handleTrade_(data)
     }

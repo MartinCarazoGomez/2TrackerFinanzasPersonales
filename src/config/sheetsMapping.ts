@@ -165,11 +165,13 @@ export const SHEETS_CONFIG = {
 
   /**
    * Pestaña Listas (misma hoja Gastos Martin).
-   * Bancos para Transferencia De / Hasta: columna J (J2:J100).
+   * Método de Pago: columna B (B2:B100).
+   * Bancos (transferencias): columna J (J2:J100).
    */
   listas: {
     gid: 3,
     sheetName: 'Listas',
+    metodosPagoRange: 'B2:B100',
     bancosRange: 'J2:J100',
   },
 

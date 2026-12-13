@@ -102,6 +102,41 @@
   color: #be123c;
 }
 
+.settings-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.settings-check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.settings-check strong {
+  font-weight: 750;
+}
+
+.settings-check span {
+  opacity: 0.9;
+}
+
+.settings-check.is-ok {
+  background: #15803d14;
+  color: #15803d;
+}
+
+.settings-check.is-err {
+  background: #be123c14;
+  color: #be123c;
+}
+
 .color-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

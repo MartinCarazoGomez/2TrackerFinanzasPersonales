@@ -47,16 +47,19 @@ export function Movimientos() {
       ? 'Escribiendo en Sheets…'
       : writeStatus === 'error'
         ? `No se escribió en Sheets: ${writeError ?? 'error'}`
-        : syncStatus === 'loading'
-          ? 'Sincronizando Sheets…'
-          : syncStatus === 'error'
-            ? `Error Sheets: ${syncError ?? 'desconocido'}`
-            : lastSyncedAt
-              ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
-              : 'Sheets'
+        : writeStatus === 'local'
+          ? writeError ??
+            'Guardado solo en el dispositivo · configura Escritura Sheets en Ajustes'
+          : syncStatus === 'loading'
+            ? 'Sincronizando Sheets…'
+            : syncStatus === 'error'
+              ? `Error Sheets: ${syncError ?? 'desconocido'}`
+              : lastSyncedAt
+                ? `Sheets · ${new Date(lastSyncedAt).toLocaleTimeString('es-ES')}`
+                : 'Sheets'
 
   const syncTone =
-    writeStatus === 'error' || syncStatus === 'error'
+    writeStatus === 'error' || writeStatus === 'local' || syncStatus === 'error'
       ? 'error'
       : writeStatus === 'writing' || syncStatus === 'loading'
         ? 'loading'

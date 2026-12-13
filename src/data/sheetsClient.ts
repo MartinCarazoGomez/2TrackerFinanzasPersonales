@@ -90,26 +90,42 @@ function stableId(parts: string[]): string {
 
 export type SheetsMovimiento = Movimiento & { source: 'sheets' }
 
-/** Bancos de Listas!J2:J100 (orden de la hoja, sin vacíos). */
-export async function fetchBancosFromListas(): Promise<string[]> {
+async function fetchListasColumn(
+  range: string,
+  skipHeaders: string[] = [],
+): Promise<string[]> {
   const id = SHEETS_CONFIG.spreadsheetId
-  const { gid, bancosRange } = SHEETS_CONFIG.listas
-  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&range=${encodeURIComponent(bancosRange)}&t=${Date.now()}`
+  const { gid } = SHEETS_CONFIG.listas
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&range=${encodeURIComponent(range)}&t=${Date.now()}`
   const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) throw new Error(`Sheets Listas HTTP ${res.status}`)
   const rows = parseCsv(await res.text())
+  const skip = new Set(skipHeaders.map((h) => norm(h)))
   const seen = new Set<string>()
   const out: string[] = []
   for (const row of rows) {
     const value = (row[0] ?? '').trim()
     if (!value) continue
-    if (norm(value) === 'bancos') continue
+    if (skip.has(norm(value))) continue
     const key = norm(value)
     if (seen.has(key)) continue
     seen.add(key)
     out.push(value)
   }
   return out
+}
+
+/** Método de Pago de Listas!B2:B100 (Revolut, BBVA, Bizum…). */
+export async function fetchMetodosPagoFromListas(): Promise<string[]> {
+  return fetchListasColumn(SHEETS_CONFIG.listas.metodosPagoRange, [
+    'Método de Pago',
+    'Metodo de Pago',
+  ])
+}
+
+/** Bancos de Listas!J2:J100 (orden de la hoja, sin vacíos). */
+export async function fetchBancosFromListas(): Promise<string[]> {
+  return fetchListasColumn(SHEETS_CONFIG.listas.bancosRange, ['Bancos'])
 }
 
 export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> {

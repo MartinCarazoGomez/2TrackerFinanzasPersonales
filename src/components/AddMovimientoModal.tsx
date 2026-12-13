@@ -5,7 +5,10 @@ import {
   detailsForQue,
   sheetFieldOptionsFromMovimientos,
 } from '../data/sheetFieldOptions'
-import { fetchBancosFromListas } from '../data/sheetsClient'
+import {
+  fetchBancosFromListas,
+  fetchMetodosPagoFromListas,
+} from '../data/sheetsClient'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { POPULAR_CURRENCIES } from '../lib/currencies'
 import { todayISO } from '../lib/format'
@@ -58,6 +61,7 @@ type Step =
   | 'persona'
   | 'que'
   | 'detalle'
+  | 'plataforma'
   | 'fechas'
   | 'prorrateo'
   | 'transfer'
@@ -72,6 +76,7 @@ const STEP_TITLE: Record<Step, string> = {
   persona: 'Persona / Situación',
   que: 'Qué',
   detalle: 'Detalle',
+  plataforma: 'Método de pago',
   fechas: 'Fechas',
   prorrateo: 'Cómo se reparte',
   transfer: 'Transferencia',
@@ -83,6 +88,12 @@ function titleForStep(step: Step, que: string, intent: Intent | null): string {
   }
   if (step === 'descripcion' && intent === 'gasto') {
     return '¿En qué te has gastado el dinero?'
+  }
+  if (step === 'plataforma' && intent === 'ingreso') {
+    return '¿Dónde se ha recibido?'
+  }
+  if (step === 'plataforma' && intent === 'gasto') {
+    return '¿Con qué plataforma se ha pagado?'
   }
   if (step === 'detalle' && que.trim()) return `Detalle · ${que}`
   if (step === 'fechas') return 'Fechas y prorrateo'
@@ -99,11 +110,21 @@ function stepsFor(intent: Intent | null, spread: boolean): Step[] {
     'persona',
     'que',
     'detalle',
+    'plataforma',
     'fechas',
   ]
   if (spread) base.push('prorrateo')
   return base
 }
+
+const METODO_PAGO_FALLBACK = [
+  'Revolut',
+  'BBVA',
+  'Trade Republic',
+  'Cash',
+  'Bizum',
+  'Transferencia',
+]
 
 const INGRESO_FALLBACK = ['Salario', 'Regalos/Donaciones', 'Otros']
 
@@ -117,10 +138,22 @@ export function AddMovimientoModal({
   useBodyScrollLock(open)
 
   const [listasBancos, setListasBancos] = useState<string[]>([])
+  const [metodosPago, setMetodosPago] = useState<string[]>(METODO_PAGO_FALLBACK)
   const options = useMemo(
     () => sheetFieldOptionsFromMovimientos(movimientos, listasBancos),
     [movimientos, listasBancos],
   )
+  const plataformaOptions = useMemo(() => {
+    const merged = [...metodosPago]
+    for (const label of METODO_PAGO_FALLBACK) {
+      if (
+        !merged.some((item) => item.trim().toLowerCase() === label.toLowerCase())
+      ) {
+        merged.push(label)
+      }
+    }
+    return merged
+  }, [metodosPago])
   const currencyChoices = useMemo(() => {
     const set = new Set<string>([
       'EUR',
@@ -139,6 +172,7 @@ export function AddMovimientoModal({
   const [persona, setPersona] = useState('')
   const [que, setQue] = useState('')
   const [detalle, setDetalle] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
   const [transferFrom, setTransferFrom] = useState('')
   const [transferTo, setTransferTo] = useState('')
   const [paidToday, setPaidToday] = useState(true)
@@ -168,6 +202,7 @@ export function AddMovimientoModal({
     setPersona('')
     setQue('')
     setDetalle('')
+    setPaymentMethod('')
     setTransferFrom('')
     setTransferTo('')
     setPaidToday(true)
@@ -184,12 +219,15 @@ export function AddMovimientoModal({
     setError(null)
 
     let cancelled = false
-    void fetchBancosFromListas()
-      .then((bancos) => {
-        if (!cancelled) setListasBancos(bancos)
+    void Promise.all([fetchBancosFromListas(), fetchMetodosPagoFromListas()])
+      .then(([bancos, metodos]) => {
+        if (cancelled) return
+        setListasBancos(bancos)
+        if (metodos.length > 0) setMetodosPago(metodos)
       })
       .catch(() => {
-        if (!cancelled) setListasBancos([])
+        if (cancelled) return
+        setListasBancos([])
       })
     return () => {
       cancelled = true
@@ -266,6 +304,7 @@ export function AddMovimientoModal({
     setPersona('')
     setQue('')
     setDetalle('')
+    setPaymentMethod('')
     setTransferFrom('')
     setTransferTo('')
     setPaidToday(true)
@@ -337,6 +376,11 @@ export function AddMovimientoModal({
     }
     if (step === 'detalle') {
       setDetalle(value)
+      goNext()
+      return
+    }
+    if (step === 'plataforma') {
+      setPaymentMethod(value)
       goNext()
     }
   }
@@ -411,6 +455,12 @@ export function AddMovimientoModal({
       setStep('importe')
       return
     }
+    const platform = paymentMethod.trim()
+    if (!platform) {
+      setError('Elige la plataforma / método de pago.')
+      setStep('plataforma')
+      return
+    }
 
     setSaving(true)
     setError(null)
@@ -435,6 +485,7 @@ export function AddMovimientoModal({
         subcategory: queValue,
         detail: detailValue || undefined,
         nota: detailValue || description.trim() || undefined,
+        paymentMethod: platform,
         spreadOverTime,
         startDate: spreadOverTime ? spreadStart : undefined,
         endDate: spreadOverTime ? spreadEnd : undefined,
@@ -534,7 +585,9 @@ export function AddMovimientoModal({
         ? options.ques
         : step === 'detalle'
           ? detailOptions
-          : []
+          : step === 'plataforma'
+            ? plataformaOptions
+            : []
 
   const canAdvanceImporte = Number.isFinite(amountValue()) && amountValue() > 0
   const canAdvanceDescription = description.trim().length > 0
@@ -1034,7 +1087,9 @@ export function AddMovimientoModal({
               <input
                 type="text"
                 value={custom}
-                placeholder="Escribir otro…"
+                placeholder={
+                  step === 'plataforma' ? 'Otra plataforma…' : 'Escribir otro…'
+                }
                 maxLength={80}
                 disabled={saving}
                 onChange={(e) => setCustom(e.target.value)}

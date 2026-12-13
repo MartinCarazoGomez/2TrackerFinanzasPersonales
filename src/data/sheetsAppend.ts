@@ -127,7 +127,7 @@ export function movimientoToSheetFields(
     [col.category]: persona,
     [col.subcategory]: que,
     [col.detail]: detail,
-    [col.paymentMethod]: m.paymentMethod || 'App',
+    [col.paymentMethod]: m.paymentMethod || '',
     [col.transferFrom]: m.transferFrom || '',
     [col.transferTo]: m.transferTo || '',
     [col.spreadOverTime]: m.spreadOverTime ? 'Sí' : 'No',
@@ -205,25 +205,182 @@ export async function appendMovimientoToSheets(
   }
 }
 
-/** Comprueba que la web app responde (doGet). */
-export async function pingSheetsAppend(): Promise<AppendResult> {
-  const { url } = getSheetsAppendConfig()
-  if (!url) {
-    return { ok: false, skipped: true, error: 'Falta la URL de Apps Script.' }
-  }
+function parseJsonSafe(text: string): {
+  ok?: boolean
+  error?: string
+  service?: string
+  ping?: boolean
+} | null {
   try {
-    const res = await fetch(url, { method: 'GET', redirect: 'follow' })
-    const text = await res.text()
-    const parsed = JSON.parse(text) as { ok?: boolean }
-    if (parsed?.ok) return { ok: true }
-    return { ok: false, error: 'La URL responde pero no es el script esperado.' }
+    return JSON.parse(text) as {
+      ok?: boolean
+      error?: string
+      service?: string
+      ping?: boolean
+    }
+  } catch {
+    return null
+  }
+}
+
+export type CheckStatus = 'ok' | 'error' | 'skipped'
+
+export type SheetsPingCheck = {
+  status: CheckStatus
+  /** Mensaje corto: "URL correcta", "Token incorrecto", etc. */
+  label: string
+  detail?: string
+}
+
+export type SheetsPingResult = {
+  ok: boolean
+  url: SheetsPingCheck
+  token: SheetsPingCheck
+}
+
+/**
+ * Verifica de verdad la escritura Sheets y reporta URL y token por separado:
+ * 1) GET → la URL apunta al script de la app
+ * 2) POST action=ping + token → el token coincide con APPEND_TOKEN
+ */
+export async function pingSheetsAppend(): Promise<SheetsPingResult> {
+  const { url, token } = getSheetsAppendConfig()
+
+  if (!url.trim()) {
+    return {
+      ok: false,
+      url: {
+        status: 'error',
+        label: 'URL incorrecta',
+        detail: 'Falta la URL de Apps Script.',
+      },
+      token: {
+        status: 'skipped',
+        label: 'Token no comprobado',
+        detail: 'Primero corrige la URL.',
+      },
+    }
+  }
+
+  let urlOk = false
+  try {
+    const getRes = await fetch(url, { method: 'GET', redirect: 'follow' })
+    const getText = await getRes.text()
+    const getParsed = parseJsonSafe(getText)
+    urlOk = Boolean(
+      getRes.ok &&
+        getParsed?.ok &&
+        getParsed.service === 'tracker-finanzas-append',
+    )
+    if (!urlOk) {
+      return {
+        ok: false,
+        url: {
+          status: 'error',
+          label: 'URL incorrecta',
+          detail:
+            'No apunta al script de la app. Revisa que termine en /exec y que la implementación esté activa.',
+        },
+        token: {
+          status: 'skipped',
+          label: 'Token no comprobado',
+          detail: 'Primero corrige la URL.',
+        },
+      }
+    }
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : 'No se pudo contactar el script',
+      url: {
+        status: 'error',
+        label: 'URL incorrecta',
+        detail:
+          err instanceof Error
+            ? `No se pudo contactar: ${err.message}`
+            : 'No se pudo contactar la URL del script.',
+      },
+      token: {
+        status: 'skipped',
+        label: 'Token no comprobado',
+        detail: 'Primero corrige la URL.',
+      },
+    }
+  }
+
+  const urlCheck: SheetsPingCheck = {
+    status: 'ok',
+    label: 'URL correcta',
+  }
+
+  if (!token.trim()) {
+    return {
+      ok: false,
+      url: urlCheck,
+      token: {
+        status: 'error',
+        label: 'Token incorrecto',
+        detail: 'Falta el token.',
+      },
+    }
+  }
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, action: 'ping' }),
+    })
+    const text = await res.text()
+    const parsed = parseJsonSafe(text)
+
+    if (parsed?.error === 'unauthorized') {
+      return {
+        ok: false,
+        url: urlCheck,
+        token: {
+          status: 'error',
+          label: 'Token incorrecto',
+          detail:
+            'No coincide con APPEND_TOKEN en Apps Script (o falta nueva versión de la implementación).',
+        },
+      }
+    }
+
+    if (!parsed?.ok || parsed.service !== 'tracker-finanzas-append') {
+      return {
+        ok: false,
+        url: urlCheck,
+        token: {
+          status: 'error',
+          label: 'Token incorrecto',
+          detail:
+            parsed?.error ||
+            'El script no aceptó el ping. Pega de nuevo sheets-append.gs y crea una nueva versión.',
+        },
+      }
+    }
+
+    return {
+      ok: true,
+      url: urlCheck,
+      token: {
+        status: 'ok',
+        label: 'Token correcto',
+      },
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      url: urlCheck,
+      token: {
+        status: 'error',
+        label: 'Token incorrecto',
+        detail:
+          err instanceof Error
+            ? `Falló la prueba del token: ${err.message}`
+            : 'Falló la prueba del token.',
+      },
     }
   }
 }

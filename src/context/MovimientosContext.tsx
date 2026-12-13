@@ -25,7 +25,7 @@ type NuevoMovimiento = Omit<Movimiento, 'id' | 'creadoEn' | 'personas'> & {
 
 type SyncStatus = 'idle' | 'loading' | 'ok' | 'error'
 
-type WriteStatus = 'idle' | 'writing' | 'ok' | 'error'
+type WriteStatus = 'idle' | 'writing' | 'ok' | 'error' | 'local'
 
 type MovimientosContextValue = {
   /** Caja: lo que pagaste (Date Paid). */
@@ -201,9 +201,11 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       const result = await appendMovimientoToSheets(nuevo)
       if (!result.ok) {
         if (result.skipped) {
-          // Sin Apps Script: se queda el apunte local.
-          setWriteStatus('idle')
-          setWriteError(null)
+          // Sin Apps Script: se queda el apunte local (Sheets no recibe fila).
+          setWriteStatus('local')
+          setWriteError(
+            'No hay Escritura Sheets en Ajustes. El apunte quedó solo en este dispositivo.',
+          )
           return true
         }
         setWriteStatus('error')
@@ -212,6 +214,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       }
 
       setWriteStatus('ok')
+      setWriteError(null)
       // Recarga primero; solo entonces quita el temporal (evita parpadeo vacío).
       await refreshFromSheets()
       setMovimientos((prev) => prev.filter((m) => m.id !== nuevo.id))
