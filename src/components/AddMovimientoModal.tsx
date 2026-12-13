@@ -3,14 +3,13 @@ import { SiNoToggle } from './SiNoToggle'
 import {
   categoriaFromQue,
   detailsForQue,
-  sheetFieldOptionsFromMovimientos,
+  sheetFieldOptionsFromListas,
 } from '../data/sheetFieldOptions'
 import {
-  fetchBancosFromListas,
-  fetchMetodosPagoFromListas,
+  fetchListasCatalog,
+  type ListasCatalog,
 } from '../data/sheetsClient'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
-import { POPULAR_CURRENCIES } from '../lib/currencies'
 import { todayISO } from '../lib/format'
 import { convertAmount, getRates } from '../lib/fx'
 import type {
@@ -124,30 +123,17 @@ export function AddMovimientoModal({
   const titleId = useId()
   useBodyScrollLock(open)
 
-  const [listasBancos, setListasBancos] = useState<string[]>([])
-  const [metodosPago, setMetodosPago] = useState<string[]>(METODO_PAGO_FALLBACK)
+  const [listas, setListas] = useState<ListasCatalog | null>(null)
   const options = useMemo(
-    () => sheetFieldOptionsFromMovimientos(movimientos, listasBancos),
-    [movimientos, listasBancos],
+    () => sheetFieldOptionsFromListas(listas, movimientos),
+    [listas, movimientos],
   )
   const plataformaOptions = useMemo(() => {
-    const merged = [...metodosPago]
-    for (const label of METODO_PAGO_FALLBACK) {
-      if (
-        !merged.some((item) => item.trim().toLowerCase() === label.toLowerCase())
-      ) {
-        merged.push(label)
-      }
-    }
-    return merged
-  }, [metodosPago])
+    if (options.metodosPago.length > 0) return options.metodosPago
+    return METODO_PAGO_FALLBACK
+  }, [options.metodosPago])
   const currencyChoices = useMemo(() => {
-    const set = new Set<string>([
-      'EUR',
-      ...POPULAR_CURRENCIES,
-      ...options.currencies,
-    ])
-    return [...set]
+    return options.currencies.length > 0 ? options.currencies : ['EUR']
   }, [options.currencies])
 
   const [step, setStep] = useState<Step>('tipo')
@@ -206,15 +192,12 @@ export function AddMovimientoModal({
     setError(null)
 
     let cancelled = false
-    void Promise.all([fetchBancosFromListas(), fetchMetodosPagoFromListas()])
-      .then(([bancos, metodos]) => {
-        if (cancelled) return
-        setListasBancos(bancos)
-        if (metodos.length > 0) setMetodosPago(metodos)
+    void fetchListasCatalog()
+      .then((catalog) => {
+        if (!cancelled) setListas(catalog)
       })
       .catch(() => {
-        if (cancelled) return
-        setListasBancos([])
+        if (!cancelled) setListas(null)
       })
     return () => {
       cancelled = true
@@ -515,11 +498,25 @@ export function AddMovimientoModal({
   function addCustomBank() {
     const value = customBank.trim()
     if (!value) return
-    setListasBancos((prev) =>
-      prev.some((b) => b.trim().toLowerCase() === value.toLowerCase())
-        ? prev
-        : [...prev, value],
-    )
+    setListas((prev) => {
+      const base =
+        prev ??
+        ({
+          personas: [],
+          metodosPago: [],
+          monedas: ['EUR'],
+          ques: [],
+          detailsByQue: {},
+          bancos: [],
+          repartir: [],
+          reglasDias: [],
+        } satisfies ListasCatalog)
+      const exists = base.bancos.some(
+        (b) => b.trim().toLowerCase() === value.toLowerCase(),
+      )
+      if (exists) return base
+      return { ...base, bancos: [...base.bancos, value] }
+    })
     if (!transferFrom) setTransferFrom(value)
     else if (!transferTo) setTransferTo(value)
     setCustomBank('')

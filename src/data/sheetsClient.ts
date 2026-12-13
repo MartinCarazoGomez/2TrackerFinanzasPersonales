@@ -90,21 +90,28 @@ function stableId(parts: string[]): string {
 
 export type SheetsMovimiento = Movimiento & { source: 'sheets' }
 
-async function fetchListasColumn(
-  range: string,
+/** Catálogo de opciones de la pestaña Listas (orden de la hoja). */
+export type ListasCatalog = {
+  personas: string[]
+  metodosPago: string[]
+  monedas: string[]
+  ques: string[]
+  /** Detalle agrupado por Qué (Editable) — columnas H+I. */
+  detailsByQue: Record<string, string[]>
+  bancos: string[]
+  repartir: string[]
+  reglasDias: string[]
+}
+
+function uniquePreserveOrder(
+  values: Iterable<string>,
   skipHeaders: string[] = [],
-): Promise<string[]> {
-  const id = SHEETS_CONFIG.spreadsheetId
-  const { gid } = SHEETS_CONFIG.listas
-  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&range=${encodeURIComponent(range)}&t=${Date.now()}`
-  const res = await fetch(url, { cache: 'no-store' })
-  if (!res.ok) throw new Error(`Sheets Listas HTTP ${res.status}`)
-  const rows = parseCsv(await res.text())
+): string[] {
   const skip = new Set(skipHeaders.map((h) => norm(h)))
   const seen = new Set<string>()
   const out: string[] = []
-  for (const row of rows) {
-    const value = (row[0] ?? '').trim()
+  for (const raw of values) {
+    const value = raw.trim()
     if (!value) continue
     if (skip.has(norm(value))) continue
     const key = norm(value)
@@ -115,17 +122,81 @@ async function fetchListasColumn(
   return out
 }
 
-/** Método de Pago de Listas!B2:B100 (Revolut, BBVA, Bizum…). */
-export async function fetchMetodosPagoFromListas(): Promise<string[]> {
-  return fetchListasColumn(SHEETS_CONFIG.listas.metodosPagoRange, [
-    'Método de Pago',
-    'Metodo de Pago',
-  ])
+function colValues(
+  objects: Record<string, string>[],
+  header: string,
+): string[] {
+  return objects.map((row) => row[header] ?? '')
 }
 
-/** Bancos de Listas!J2:J100 (orden de la hoja, sin vacíos). */
+/**
+ * Lee toda la pestaña Listas de una vez.
+ * A Persona | B Método | C Moneda | G Qué únicos | H+I Qué/Detalle | J Bancos
+ */
+export async function fetchListasCatalog(): Promise<ListasCatalog> {
+  const cfg = SHEETS_CONFIG.listas
+  const col = cfg.columns
+  const csv = await fetchSheetCsv(cfg.gid)
+  const objects = rowsToObjects(parseCsv(csv))
+
+  const detailsByQue: Record<string, string[]> = {}
+  const detailSeen = new Map<string, Set<string>>()
+  for (const row of objects) {
+    const que = (row[col.queEditable] ?? '').trim()
+    const detalle = (row[col.detalle] ?? '').trim()
+    if (!que || !detalle) continue
+    const queKey = norm(que)
+    let set = detailSeen.get(queKey)
+    if (!set) {
+      set = new Set()
+      detailSeen.set(queKey, set)
+      detailsByQue[que] = []
+    }
+    if (set.has(norm(detalle))) continue
+    set.add(norm(detalle))
+    // Conserva la clave con la capitalización de la primera aparición.
+    const bagKey =
+      Object.keys(detailsByQue).find((k) => norm(k) === queKey) ?? que
+    detailsByQue[bagKey].push(detalle)
+  }
+
+  return {
+    personas: uniquePreserveOrder(colValues(objects, col.persona), [
+      col.persona,
+    ]),
+    metodosPago: uniquePreserveOrder(colValues(objects, col.metodoPago), [
+      col.metodoPago,
+      'Metodo de Pago',
+    ]),
+    monedas: uniquePreserveOrder(
+      colValues(objects, col.moneda).map((m) => m.toUpperCase()),
+      [col.moneda],
+    ),
+    ques: uniquePreserveOrder(colValues(objects, col.queUnicos), [
+      col.queUnicos,
+      'Qué',
+    ]),
+    detailsByQue,
+    bancos: uniquePreserveOrder(colValues(objects, col.bancos), [col.bancos]),
+    repartir: uniquePreserveOrder(colValues(objects, col.repartir), [
+      col.repartir,
+    ]),
+    reglasDias: uniquePreserveOrder(colValues(objects, col.reglaDias), [
+      col.reglaDias,
+    ]),
+  }
+}
+
+/** @deprecated Preferir fetchListasCatalog().metodosPago */
+export async function fetchMetodosPagoFromListas(): Promise<string[]> {
+  const catalog = await fetchListasCatalog()
+  return catalog.metodosPago
+}
+
+/** @deprecated Preferir fetchListasCatalog().bancos */
 export async function fetchBancosFromListas(): Promise<string[]> {
-  return fetchListasColumn(SHEETS_CONFIG.listas.bancosRange, ['Bancos'])
+  const catalog = await fetchListasCatalog()
+  return catalog.bancos
 }
 
 export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> {

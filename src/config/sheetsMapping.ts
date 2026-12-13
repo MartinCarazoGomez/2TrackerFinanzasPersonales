@@ -164,15 +164,25 @@ export const SHEETS_CONFIG = {
   },
 
   /**
-   * Pestaña Listas (misma hoja Gastos Martin).
-   * Método de Pago: columna B (B2:B100).
-   * Bancos (transferencias): columna J (J2:J100).
+   * Pestaña Listas (misma hoja Gastos Martin) — fuente de opciones del wizard.
+   * A Persona / Situación | B Método de Pago | C Moneda |
+   * E ¿Repartir…? | F Regla de Días | G Qué (Únicos) |
+   * H Qué (Editable) | I Detalle | J Bancos
    */
   listas: {
     gid: 3,
     sheetName: 'Listas',
-    metodosPagoRange: 'B2:B100',
-    bancosRange: 'J2:J100',
+    columns: {
+      persona: 'Persona / Situación',
+      metodoPago: 'Método de Pago',
+      moneda: 'Moneda',
+      repartir: '¿Repartir en el tiempo?',
+      reglaDias: 'Regla de Días',
+      queUnicos: 'Qué (Únicos)',
+      queEditable: 'Qué (Editable)',
+      detalle: 'Detalle',
+      bancos: 'Bancos',
+    },
   },
 
   /**
