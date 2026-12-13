@@ -82,38 +82,15 @@ const STEP_TITLE: Record<Step, string> = {
   transfer: 'Transferencia',
 }
 
-function titleForStep(step: Step, que: string, intent: Intent | null): string {
-  if (step === 'descripcion' && intent === 'ingreso') {
-    return '¿De dónde viene este ingreso?'
-  }
-  if (step === 'descripcion' && intent === 'gasto') {
-    return '¿En qué te has gastado el dinero?'
-  }
-  if (step === 'plataforma' && intent === 'ingreso') {
-    return '¿Método de cobro?'
-  }
-  if (step === 'plataforma' && intent === 'gasto') {
-    return '¿Método de pago?'
-  }
+function titleForStep(step: Step, que: string): string {
   if (step === 'detalle' && que.trim()) return `Detalle · ${que}`
   if (step === 'fechas') return 'Fechas y prorrateo'
   return STEP_TITLE[step]
 }
 
+/** Mismos pasos para ingreso y gasto; solo cambia el signo (tipo). */
 function stepsFor(intent: Intent | null, spread: boolean): Step[] {
   if (intent === 'transferencia') return STEPS_TRANSFER
-  // Método de pago justo después del importe (obligatorio y visible).
-  if (intent === 'ingreso') {
-    const ingresoSteps: Step[] = [
-      'tipo',
-      'importe',
-      'plataforma',
-      'descripcion',
-      'fechas',
-    ]
-    if (spread) ingresoSteps.push('prorrateo')
-    return ingresoSteps
-  }
   const base: Step[] = [
     'tipo',
     'importe',
@@ -137,8 +114,6 @@ const METODO_PAGO_FALLBACK = [
   'Bizum',
   'Transferencia',
 ]
-
-const INGRESO_FALLBACK = ['Salario', 'Regalos/Donaciones', 'Otros']
 
 export function AddMovimientoModal({
   open,
@@ -260,28 +235,6 @@ export function AddMovimientoModal({
     [options, que],
   )
 
-  const ingresoOptions = useMemo(() => {
-    const fromSheet = detailsForQue(options, 'Ingresos')
-    const merged = [...fromSheet]
-    for (const label of INGRESO_FALLBACK) {
-      if (
-        !merged.some((item) => item.trim().toLowerCase() === label.toLowerCase())
-      ) {
-        merged.push(label)
-      }
-    }
-    // También Qué de ingresos reales vistos en la hoja (p. ej. Venta Acciones).
-    for (const m of movimientos) {
-      if (m.tipo !== 'ingreso') continue
-      const q = m.subcategory?.trim()
-      if (!q || q.toLowerCase() === 'ingresos') continue
-      if (!merged.some((item) => item.trim().toLowerCase() === q.toLowerCase())) {
-        merged.push(q)
-      }
-    }
-    return merged
-  }, [options, movimientos])
-
   if (!open) return null
 
   const stepIndex = Math.max(0, steps.indexOf(step))
@@ -331,24 +284,6 @@ export function AddMovimientoModal({
     setCustomBank('')
     setError(null)
     setStep('importe')
-  }
-
-  function pickIngresoOption(value: string) {
-    const trimmed = value.trim()
-    if (!trimmed) return
-    setDescription(trimmed)
-    // Origen de ingreso → Qué Ingresos + Detalle (salvo si eligió otro Qué de ingreso).
-    const isKnownQue = options.ques.some(
-      (item) => item.trim().toLowerCase() === trimmed.toLowerCase(),
-    )
-    if (isKnownQue && trimmed.toLowerCase() !== 'ingresos') {
-      setQue(trimmed)
-      setDetalle('')
-    } else {
-      setQue('Ingresos')
-      setDetalle(trimmed)
-    }
-    goNext()
   }
 
   function pushKey(key: string) {
@@ -638,7 +573,7 @@ export function AddMovimientoModal({
             >
               ←
             </button>
-            <h2 id={titleId}>{titleForStep(step, que, intent)}</h2>
+            <h2 id={titleId}>{titleForStep(step, que)}</h2>
           </div>
           <button
             type="button"
@@ -649,6 +584,27 @@ export function AddMovimientoModal({
             ×
           </button>
         </header>
+
+        {intent === 'ingreso' || intent === 'gasto' ? (
+          <div className="tipo-toggle" role="group" aria-label="Tipo de movimiento">
+            <button
+              type="button"
+              className={`tipo-toggle__btn${intent === 'gasto' ? ' is-active is-gasto' : ''}`}
+              disabled={saving}
+              onClick={() => setIntent('gasto')}
+            >
+              Gasto
+            </button>
+            <button
+              type="button"
+              className={`tipo-toggle__btn${intent === 'ingreso' ? ' is-active is-ingreso' : ''}`}
+              disabled={saving}
+              onClick={() => setIntent('ingreso')}
+            >
+              Ingreso
+            </button>
+          </div>
+        ) : null}
 
         <div className="wizard-dots" aria-hidden="true">
           {steps.map((s, i) => (
@@ -733,51 +689,7 @@ export function AddMovimientoModal({
           </div>
         ) : null}
 
-        {step === 'descripcion' && intent === 'ingreso' ? (
-          <div className="wizard-pick">
-            <div className="wizard-options" role="listbox">
-              {ingresoOptions.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="option"
-                  className="wizard-option"
-                  disabled={saving}
-                  onClick={() => pickIngresoOption(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-            <div className="wizard-custom">
-              <input
-                type="text"
-                value={custom}
-                placeholder="Otro origen…"
-                maxLength={80}
-                disabled={saving}
-                onChange={(e) => setCustom(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    if (custom.trim()) pickIngresoOption(custom)
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="wizard-next"
-                disabled={!custom.trim() || saving}
-                onClick={() => pickIngresoOption(custom)}
-                aria-label="Siguiente"
-              >
-                →
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {step === 'descripcion' && intent === 'gasto' ? (
+        {step === 'descripcion' ? (
           <div className="wizard-text">
             <label className="wizard-text__field">
               <span className="sr-only">Descripción</span>
@@ -785,7 +697,7 @@ export function AddMovimientoModal({
                 autoFocus
                 rows={4}
                 maxLength={160}
-                placeholder="¿En qué te has gastado el dinero?"
+                placeholder="Descripción del movimiento"
                 value={description}
                 disabled={saving}
                 onChange={(e) => setDescription(e.target.value)}
