@@ -203,8 +203,18 @@ export function Ajustes() {
                   <span>{pingResult.token.detail}</span>
                 ) : null}
               </p>
+              <p
+                className={`settings-check is-${pingResult.sheet.status === 'ok' ? 'ok' : 'err'}`}
+              >
+                <strong>{pingResult.sheet.label}</strong>
+                {pingResult.sheet.detail ? (
+                  <span>{pingResult.sheet.detail}</span>
+                ) : null}
+              </p>
               {pingResult.ok ? (
-                <p className="settings-msg is-ok">Conexión OK.</p>
+                <p className="settings-msg is-ok">
+                  Conexión OK. Ya puede escribir filas en el Excel.
+                </p>
               ) : null}
             </div>
           ) : null}

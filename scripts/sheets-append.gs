@@ -26,14 +26,43 @@ function doGet() {
 
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents)
-    if (!data || data.token !== APPEND_TOKEN) {
-      return json_({ ok: false, error: 'unauthorized' })
+    var raw = e && e.postData ? e.postData.contents : ''
+    var data = JSON.parse(raw || '{}')
+    var got = String(data && data.token != null ? data.token : '').trim()
+    var want = String(APPEND_TOKEN || '').trim()
+    if (!got || got !== want) {
+      return json_({
+        ok: false,
+        error: 'unauthorized',
+        reason: !got ? 'missing_token' : 'token_mismatch',
+        // Solo longitudes: ayuda a ver espacios/pegados distintos sin filtrar el secreto.
+        gotLength: got.length,
+        wantLength: want.length,
+      })
     }
 
-    // Solo comprueba URL + token (Ajustes → Probar conexión).
+    // Solo comprueba URL + token (+ acceso a la hoja si viene spreadsheetId).
     if (data.action === 'ping') {
-      return json_({ ok: true, service: 'tracker-finanzas-append', ping: true })
+      var pingPayload = {
+        ok: true,
+        service: 'tracker-finanzas-append',
+        ping: true,
+      }
+      if (data.spreadsheetId) {
+        var pingSs = openSpreadsheet_(data.spreadsheetId)
+        var pingSheet = resolveSheet_(pingSs, data)
+        if (!pingSheet) {
+          return json_({
+            ok: false,
+            error:
+              'No se encontró la pestaña de entrada (gid ' +
+              String(data.gid) +
+              ').',
+          })
+        }
+        pingPayload.sheetName = pingSheet.getName()
+      }
+      return json_(pingPayload)
     }
 
     if (data.action === 'trade') {
@@ -41,13 +70,38 @@ function doPost(e) {
     }
 
     var ss = data.spreadsheetId
-      ? SpreadsheetApp.openById(data.spreadsheetId)
+      ? openSpreadsheet_(data.spreadsheetId)
       : SpreadsheetApp.getActiveSpreadsheet()
+    if (!ss) {
+      return json_({ ok: false, error: 'No se pudo abrir el spreadsheet.' })
+    }
     var sheet = resolveSheet_(ss, data)
+    if (!sheet) {
+      return json_({
+        ok: false,
+        error:
+          'No se encontró la pestaña de entrada (gid ' +
+          String(data.gid) +
+          ').',
+      })
+    }
     appendFields_(sheet, data.fields || {})
-    return json_({ ok: true })
+    return json_({ ok: true, sheetName: sheet.getName() })
   } catch (err) {
     return json_({ ok: false, error: String(err) })
+  }
+}
+
+function openSpreadsheet_(id) {
+  try {
+    return SpreadsheetApp.openById(id)
+  } catch (err) {
+    throw new Error(
+      'Sin permiso para abrir el Excel (' +
+        id +
+        '). Abre Apps Script → Ejecutar doGet una vez y acepta permisos, o asegúrate de que la cuenta del script tenga acceso a la hoja. Detalle: ' +
+        String(err),
+    )
   }
 }
 

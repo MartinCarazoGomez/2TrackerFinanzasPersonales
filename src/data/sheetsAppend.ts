@@ -208,15 +208,23 @@ export async function appendMovimientoToSheets(
 function parseJsonSafe(text: string): {
   ok?: boolean
   error?: string
+  reason?: string
   service?: string
   ping?: boolean
+  sheetName?: string
+  gotLength?: number
+  wantLength?: number
 } | null {
   try {
     return JSON.parse(text) as {
       ok?: boolean
       error?: string
+      reason?: string
       service?: string
       ping?: boolean
+      sheetName?: string
+      gotLength?: number
+      wantLength?: number
     }
   } catch {
     return null
@@ -236,15 +244,22 @@ export type SheetsPingResult = {
   ok: boolean
   url: SheetsPingCheck
   token: SheetsPingCheck
+  sheet: SheetsPingCheck
 }
 
 /**
- * Verifica de verdad la escritura Sheets y reporta URL y token por separado:
- * 1) GET → la URL apunta al script de la app
- * 2) POST action=ping + token → el token coincide con APPEND_TOKEN
+ * Verifica escritura Sheets:
+ * 1) GET → URL del script
+ * 2) POST ping + token
+ * 3) El script abre el spreadsheet y encuentra la pestaña (permisos reales)
  */
 export async function pingSheetsAppend(): Promise<SheetsPingResult> {
   const { url, token } = getSheetsAppendConfig()
+  const skippedSheet = (): SheetsPingCheck => ({
+    status: 'skipped',
+    label: 'Hoja no comprobada',
+    detail: 'Primero corrige URL y token.',
+  })
 
   if (!url.trim()) {
     return {
@@ -259,15 +274,15 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
         label: 'Token no comprobado',
         detail: 'Primero corrige la URL.',
       },
+      sheet: skippedSheet(),
     }
   }
 
-  let urlOk = false
   try {
     const getRes = await fetch(url, { method: 'GET', redirect: 'follow' })
     const getText = await getRes.text()
     const getParsed = parseJsonSafe(getText)
-    urlOk = Boolean(
+    const urlOk = Boolean(
       getRes.ok &&
         getParsed?.ok &&
         getParsed.service === 'tracker-finanzas-append',
@@ -286,6 +301,7 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
           label: 'Token no comprobado',
           detail: 'Primero corrige la URL.',
         },
+        sheet: skippedSheet(),
       }
     }
   } catch (err) {
@@ -304,6 +320,7 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
         label: 'Token no comprobado',
         detail: 'Primero corrige la URL.',
       },
+      sheet: skippedSheet(),
     }
   }
 
@@ -321,6 +338,7 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
         label: 'Token incorrecto',
         detail: 'Falta el token.',
       },
+      sheet: skippedSheet(),
     }
   }
 
@@ -329,25 +347,73 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ token, action: 'ping' }),
+      body: JSON.stringify({
+        token,
+        action: 'ping',
+        spreadsheetId: SHEETS_CONFIG.spreadsheetId,
+        gid: SHEETS_CONFIG.movimientos.gid,
+      }),
     })
     const text = await res.text()
     const parsed = parseJsonSafe(text)
 
     if (parsed?.error === 'unauthorized') {
+      const lengths =
+        typeof parsed.gotLength === 'number' &&
+        typeof parsed.wantLength === 'number'
+          ? ` App envía ${parsed.gotLength} caracteres; el script desplegado espera ${parsed.wantLength}.`
+          : ''
+      const reason =
+        parsed.reason === 'missing_token'
+          ? 'La app no está enviando token.'
+          : 'No coincide con el APPEND_TOKEN del script que está desplegado ahora mismo.'
       return {
         ok: false,
         url: urlCheck,
         token: {
           status: 'error',
           label: 'Token incorrecto',
+          detail: `${reason}${lengths} Revisa la línea APPEND_TOKEN, guarda, y crea una nueva versión de la implementación (si no, sigue el token viejo).`,
+        },
+        sheet: skippedSheet(),
+      }
+    }
+
+    if (!parsed) {
+      return {
+        ok: false,
+        url: urlCheck,
+        token: {
+          status: 'error',
+          label: 'Token no comprobado',
           detail:
-            'No coincide con APPEND_TOKEN en Apps Script (o falta nueva versión de la implementación).',
+            'El script no devolvió JSON. Suele ser acceso “Solo yo” en la web app: pon “Cualquier persona”.',
+        },
+        sheet: skippedSheet(),
+      }
+    }
+
+    if (parsed.error) {
+      const permission =
+        /permiso|permission|openById|autoriza|access/i.test(parsed.error)
+      return {
+        ok: false,
+        url: urlCheck,
+        token: {
+          status: 'ok',
+          label: 'Token correcto',
+        },
+        sheet: {
+          status: 'error',
+          label: 'Hoja no accesible',
+          detail: permission
+            ? parsed.error
+            : parsed.error || 'El script no pudo abrir la pestaña de entrada.',
         },
       }
     }
 
-    if (!parsed?.ok || parsed.service !== 'tracker-finanzas-append') {
+    if (!parsed.ok || parsed.service !== 'tracker-finanzas-append') {
       return {
         ok: false,
         url: urlCheck,
@@ -355,11 +421,16 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
           status: 'error',
           label: 'Token incorrecto',
           detail:
-            parsed?.error ||
             'El script no aceptó el ping. Pega de nuevo sheets-append.gs y crea una nueva versión.',
         },
+        sheet: skippedSheet(),
       }
     }
+
+    const sheetName =
+      typeof (parsed as { sheetName?: string }).sheetName === 'string'
+        ? (parsed as { sheetName?: string }).sheetName
+        : undefined
 
     return {
       ok: true,
@@ -367,6 +438,13 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
       token: {
         status: 'ok',
         label: 'Token correcto',
+      },
+      sheet: {
+        status: 'ok',
+        label: 'Hoja accesible',
+        detail: sheetName
+          ? `Pestaña lista: ${sheetName}`
+          : 'El script puede abrir el Excel de entrada.',
       },
     }
   } catch (err) {
@@ -381,6 +459,7 @@ export async function pingSheetsAppend(): Promise<SheetsPingResult> {
             ? `Falló la prueba del token: ${err.message}`
             : 'Falló la prueba del token.',
       },
+      sheet: skippedSheet(),
     }
   }
 }
