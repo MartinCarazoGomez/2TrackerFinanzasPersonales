@@ -478,6 +478,9 @@ export function AddMovimientoModal({
     const prefix = transferPrefix(from, to)
     const extra = transferExtra.trim()
     const label = extra ? `${prefix} ${extra}` : prefix
+    // De+Hasta = traspaso interno (no suma). Solo Hasta = entra. Solo De = sale.
+    const tipo: MovimientoTipo =
+      from && to ? 'transferencia' : to && !from ? 'ingreso' : 'gasto'
 
     setSaving(true)
     setError(null)
@@ -485,7 +488,7 @@ export function AddMovimientoModal({
       const code = currency.toUpperCase() || 'EUR'
       const eur = await resolveEur(original, code)
       const ok = await onSave({
-        tipo: 'transferencia',
+        tipo,
         cantidad: eur,
         originalAmount: original,
         currency: code,
@@ -907,8 +910,8 @@ export function AddMovimientoModal({
         {step === 'transfer' ? (
           <div className="wizard-transfer">
             <p className="wizard-transfer__hint">
-              Elige uno o los dos. La transferencia se guarda como importe
-              positivo (sin +/−) en la app y en Sheets.
+              De y Hasta: entre tus cuentas (azul, no suma). Solo Hasta: entra
+              como ingreso. Solo De: sale como gasto.
             </p>
 
             <div className="wizard-transfer__block">

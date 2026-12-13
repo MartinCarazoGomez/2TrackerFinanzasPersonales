@@ -6,7 +6,7 @@ import type {
   Movimiento,
   MovimientoTipo,
 } from '../types/movimientos'
-import { isTransferenciaMovimiento } from '../types/movimientos'
+import { clasificarTipoMovimiento } from '../types/movimientos'
 
 function csvUrl(gid: number): string {
   const id = SHEETS_CONFIG.spreadsheetId
@@ -231,17 +231,14 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const endDate = parseSheetDate(row[col.endDate] ?? '') || undefined
     const daysRuleRaw = row[col.daysRule] ?? ''
 
-    const transferLike = {
+    const tipo: MovimientoTipo = clasificarTipoMovimiento({
       transferFrom: transferFrom || undefined,
       transferTo: transferTo || undefined,
       subcategory: subcategory || undefined,
       detail: detail || undefined,
-    }
-    const tipo: MovimientoTipo = isTransferenciaMovimiento(transferLike)
-      ? 'transferencia'
-      : amount < 0
-        ? 'gasto'
-        : 'ingreso'
+      description: description || undefined,
+      amountSigned: amount,
+    })
     const categoria = mapCategoria(subcategory, detail, categoryGroup)
     const labelBits = [merchant, detail || subcategory || categoryGroup].filter(
       Boolean,

@@ -7,6 +7,7 @@ import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
+import { clasificarTipoMovimiento } from '../types/movimientos'
 import './MovimientoDetalle.css'
 
 export function MovimientoDetalle() {
@@ -38,8 +39,9 @@ export function MovimientoDetalle() {
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
-  const isTransfer = movimiento.tipo === 'transferencia'
-  const isGasto = movimiento.tipo === 'gasto'
+  const kind = clasificarTipoMovimiento(movimiento)
+  const isTransfer = kind === 'transferencia'
+  const isGasto = kind === 'gasto'
   const personas = movimiento.personas ?? []
   const line = formatMovimientoLine({
     merchant: movimiento.merchant,
@@ -77,7 +79,7 @@ export function MovimientoDetalle() {
       </Link>
 
       <header className="detalle__header">
-        <div className={`detalle__icon detalle__icon--${movimiento.tipo}`}>
+        <div className={`detalle__icon detalle__icon--${kind}`}>
           <Icon />
         </div>
         <div>

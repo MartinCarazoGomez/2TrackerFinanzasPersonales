@@ -1,3 +1,5 @@
+import { clasificarTipoMovimiento } from '../types/movimientos'
+
 type WithFecha = { fecha: string }
 
 export type WeekGroup<T extends WithFecha = WithFecha> = {
@@ -112,14 +114,23 @@ export function groupByMonthAndWeek<T extends WithFecha>(items: T[]): MonthGroup
 }
 
 export function sumByTipo<
-  T extends { tipo: 'ingreso' | 'gasto' | 'transferencia'; cantidad: number },
+  T extends {
+    tipo: 'ingreso' | 'gasto' | 'transferencia'
+    cantidad: number
+    transferFrom?: string
+    transferTo?: string
+    subcategory?: string
+    detail?: string
+    description?: string
+  },
 >(items: T[]): { ingresos: number; gastos: number } {
   let ingresos = 0
   let gastos = 0
   for (const item of items) {
-    if (item.tipo === 'ingreso') ingresos += item.cantidad
-    else if (item.tipo === 'gasto') gastos += item.cantidad
-    // transferencias: nominales, no suman a ingresos ni gastos
+    const kind = clasificarTipoMovimiento(item)
+    if (kind === 'transferencia') continue
+    if (kind === 'ingreso') ingresos += item.cantidad
+    else if (kind === 'gasto') gastos += item.cantidad
   }
   return { ingresos, gastos }
 }

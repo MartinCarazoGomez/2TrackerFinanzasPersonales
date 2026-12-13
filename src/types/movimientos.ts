@@ -1,18 +1,49 @@
 export type MovimientoTipo = 'ingreso' | 'gasto' | 'transferencia'
 
-/** Detecta transferencia por columnas De/Hasta o Qué/Detalle. */
-export function isTransferenciaMovimiento(m: {
+type TransferHints = {
   tipo?: MovimientoTipo
   transferFrom?: string
   transferTo?: string
   subcategory?: string
   detail?: string
-}): boolean {
-  if (m.tipo === 'transferencia') return true
-  if (m.transferFrom?.trim() || m.transferTo?.trim()) return true
-  const que = m.subcategory?.trim().toLowerCase()
-  const det = m.detail?.trim().toLowerCase()
-  return que === 'transferencia' || det === 'transferencia'
+  description?: string
+  /** Importe con signo (p. ej. de Sheets) si no hay De/Hasta. */
+  amountSigned?: number
+}
+
+/**
+ * De + Hasta (entre tus cuentas) → transferencia, no suma.
+ * Solo Hasta (entra a una cuenta tuya) → ingreso.
+ * Solo De (sale de una cuenta tuya) → gasto.
+ */
+export function clasificarTipoMovimiento(m: TransferHints): MovimientoTipo {
+  const from = m.transferFrom?.trim() ?? ''
+  const to = m.transferTo?.trim() ?? ''
+  if (from && to) return 'transferencia'
+  if (from && !to) return 'gasto'
+  if (!from && to) return 'ingreso'
+
+  const descRaw = (m.description ?? '').trim()
+  const desc = descRaw.toLowerCase()
+  const hasArrow = /[→↔]|->|=>/.test(descRaw)
+  if (desc.includes('transferencia') && hasArrow) {
+    return 'transferencia'
+  }
+  if (desc.includes('transferencia desde')) return 'gasto'
+  if (desc.includes('transferencia hasta')) return 'ingreso'
+
+  const que = (m.subcategory ?? '').trim().toLowerCase()
+  const det = (m.detail ?? '').trim().toLowerCase()
+  if (que === 'transferencia' || det === 'transferencia') {
+    return 'transferencia'
+  }
+  if (m.tipo === 'transferencia') return 'transferencia'
+  return (m.amountSigned ?? 0) < 0 ? 'gasto' : 'ingreso'
+}
+
+/** True solo para traspaso interno (no entra ni sale de tu bolsillo). */
+export function isTransferenciaMovimiento(m: TransferHints): boolean {
+  return clasificarTipoMovimiento(m) === 'transferencia'
 }
 
 /** Coincide con la columna “Qué” de la hoja (mismas para gasto e ingreso). */

@@ -3,7 +3,10 @@ import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { usePreferences } from '../context/PreferencesContext'
 import { formatFecha } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
-import type { Movimiento } from '../types/movimientos'
+import {
+  clasificarTipoMovimiento,
+  type Movimiento,
+} from '../types/movimientos'
 import './MovimientoRow.css'
 
 type Props = {
@@ -30,8 +33,9 @@ export function MovimientoRow({
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
-  const isTransfer = movimiento.tipo === 'transferencia'
-  const isIngreso = movimiento.tipo === 'ingreso'
+  const kind = clasificarTipoMovimiento(movimiento)
+  const isTransfer = kind === 'transferencia'
+  const isIngreso = kind === 'ingreso'
   const isLocal = movimiento.source === 'local'
   const personas = movimiento.personas ?? []
   const pendientes = personas.filter(
@@ -98,7 +102,7 @@ export function MovimientoRow({
     return (
       <button
         type="button"
-        className={`mov-row mov-row--${movimiento.tipo}${selected ? ' is-selected' : ''}`}
+        className={`mov-row mov-row--${kind}${selected ? ' is-selected' : ''}`}
         aria-pressed={selected}
         aria-label={`${selected ? 'Quitar' : 'Seleccionar'} ${line}: ${amountLabel}`}
         onClick={() => onToggleSelect?.(movimiento.id)}
@@ -111,7 +115,7 @@ export function MovimientoRow({
   return (
     <Link
       to={`/movimiento/${movimiento.id}`}
-      className={`mov-row mov-row--${movimiento.tipo}`}
+      className={`mov-row mov-row--${kind}`}
       aria-label={`${line}: ${amountLabel}`}
     >
       {body}

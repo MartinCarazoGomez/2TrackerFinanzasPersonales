@@ -9,7 +9,7 @@ import { APP_NAME } from '../lib/appName'
 import { formatFecha } from '../lib/format'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
-import type { Devengo } from '../types/movimientos'
+import { clasificarTipoMovimiento, type Devengo } from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
 
@@ -150,10 +150,11 @@ function DevengoRow({ d }: { d: Devengo }) {
       spreadOverTime: d.spreadOverTime,
     }) || meta.label
 
+  const kind = clasificarTipoMovimiento(d)
   return (
     <Link
       to={`/movimiento/${d.parentId}`}
-      className={`mov-row mov-row--${d.tipo}`}
+      className={`mov-row mov-row--${kind}`}
       role="listitem"
     >
       <div className="mov-row__icon" aria-hidden="true">
@@ -161,9 +162,9 @@ function DevengoRow({ d }: { d: Devengo }) {
       </div>
       <div className="mov-row__body">
         <span className="mov-row__amount">
-          {d.tipo === 'transferencia'
+          {kind === 'transferencia'
             ? formatEur(d.cantidad)
-            : `${d.tipo === 'ingreso' ? '+' : '−'}${formatEur(d.cantidad)}`}
+            : `${kind === 'ingreso' ? '+' : '−'}${formatEur(d.cantidad)}`}
         </span>
         <span className="mov-row__detail">{line}</span>
       </div>

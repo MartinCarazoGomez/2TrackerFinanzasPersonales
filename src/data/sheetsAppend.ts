@@ -90,9 +90,7 @@ export function movimientoToSheetFields(
   >,
 ): AppendFields {
   const col = SHEETS_CONFIG.movimientos.columns
-  const isTransfer =
-    m.tipo === 'transferencia' ||
-    Boolean(m.transferFrom?.trim() || m.transferTo?.trim())
+  const isTransfer = m.tipo === 'transferencia'
   const isIngreso = m.tipo === 'ingreso'
   // Solo escribimos Importe Original (C). Importe (EUR) (D) es fórmula en Sheets.
   const originalBase =
