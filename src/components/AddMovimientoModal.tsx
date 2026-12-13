@@ -90,10 +90,10 @@ function titleForStep(step: Step, que: string, intent: Intent | null): string {
     return '¿En qué te has gastado el dinero?'
   }
   if (step === 'plataforma' && intent === 'ingreso') {
-    return '¿Dónde se ha recibido?'
+    return '¿Método de cobro?'
   }
   if (step === 'plataforma' && intent === 'gasto') {
-    return '¿Con qué plataforma se ha pagado?'
+    return '¿Método de pago?'
   }
   if (step === 'detalle' && que.trim()) return `Detalle · ${que}`
   if (step === 'fechas') return 'Fechas y prorrateo'
@@ -102,15 +102,27 @@ function titleForStep(step: Step, que: string, intent: Intent | null): string {
 
 function stepsFor(intent: Intent | null, spread: boolean): Step[] {
   if (intent === 'transferencia') return STEPS_TRANSFER
+  // Método de pago justo después del importe (obligatorio y visible).
+  if (intent === 'ingreso') {
+    const ingresoSteps: Step[] = [
+      'tipo',
+      'importe',
+      'plataforma',
+      'descripcion',
+      'fechas',
+    ]
+    if (spread) ingresoSteps.push('prorrateo')
+    return ingresoSteps
+  }
   const base: Step[] = [
     'tipo',
     'importe',
+    'plataforma',
     'descripcion',
     'comercio',
     'persona',
     'que',
     'detalle',
-    'plataforma',
     'fechas',
   ]
   if (spread) base.push('prorrateo')
@@ -457,7 +469,7 @@ export function AddMovimientoModal({
     }
     const platform = paymentMethod.trim()
     if (!platform) {
-      setError('Elige la plataforma / método de pago.')
+      setError('Elige el método de pago (Revolut, BBVA, Bizum…).')
       setStep('plataforma')
       return
     }
@@ -1068,6 +1080,12 @@ export function AddMovimientoModal({
         step !== 'prorrateo' &&
         step !== 'transfer' ? (
           <div className="wizard-pick">
+            {step === 'plataforma' ? (
+              <p className="wizard-transfer__hint">
+                Columna «Método de Pago» de la hoja. Elige cuenta o medio
+                (Revolut, BBVA, Bizum…).
+              </p>
+            ) : null}
             <div className="wizard-options" role="listbox">
               {listForStep.map((item) => (
                 <button
@@ -1088,7 +1106,9 @@ export function AddMovimientoModal({
                 type="text"
                 value={custom}
                 placeholder={
-                  step === 'plataforma' ? 'Otra plataforma…' : 'Escribir otro…'
+                  step === 'plataforma'
+                    ? 'Otro método de pago…'
+                    : 'Escribir otro…'
                 }
                 maxLength={80}
                 disabled={saving}

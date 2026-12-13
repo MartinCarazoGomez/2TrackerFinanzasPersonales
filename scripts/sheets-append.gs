@@ -153,7 +153,29 @@ function appendFields_(sheet, fields) {
     }
     return ''
   })
-  sheet.appendRow(row)
+  // No usar appendRow: Sheets cuenta formato/celdas vacías y salta a la fila 1000+.
+  // Escribe en la primera fila libre tras el último valor real de la columna A.
+  var nextRow = findNextDataRow_(sheet)
+  sheet.getRange(nextRow, 1, nextRow, row.length).setValues([row])
+}
+
+/** Primera fila vacía debajo de los datos reales (columna A = Fecha Pago). */
+function findNextDataRow_(sheet) {
+  var last = sheet.getLastRow()
+  if (last < 2) return 2
+  var values = sheet.getRange(2, 1, last, 1).getValues()
+  var lastDataRow = 1
+  for (var i = 0; i < values.length; i++) {
+    var cell = values[i][0]
+    if (cell instanceof Date) {
+      lastDataRow = i + 2
+      continue
+    }
+    if (String(cell == null ? '' : cell).trim() !== '') {
+      lastDataRow = i + 2
+    }
+  }
+  return lastDataRow + 1
 }
 
 function parseSheetNumber_(value) {
