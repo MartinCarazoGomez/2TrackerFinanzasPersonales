@@ -155,8 +155,9 @@ function appendFields_(sheet, fields) {
   })
   // No usar appendRow: Sheets cuenta formato/celdas vacías y salta a la fila 1000+.
   // Escribe en la primera fila libre tras el último valor real de la columna A.
+  // getRange(row, column, numRows, numColumns) — 3º/4º son tamaños, no índices finales.
   var nextRow = findNextDataRow_(sheet)
-  sheet.getRange(nextRow, 1, nextRow, row.length).setValues([row])
+  sheet.getRange(nextRow, 1, 1, row.length).setValues([row])
 }
 
 /** Primera fila vacía debajo de los datos reales (columna A = Fecha Pago). */
