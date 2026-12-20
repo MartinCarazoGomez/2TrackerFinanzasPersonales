@@ -1,14 +1,17 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { MovimientoFilterBar } from '../components/MovimientoFilterBar'
 import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
+import { useMovimientoVistaFilter } from '../hooks/useMovimientoVistaFilter'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha } from '../lib/format'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
+import { etiquetaVistaFiltro } from '../lib/movimientoVistaFilter'
 import { clasificarTipoMovimiento, type Devengo } from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
@@ -18,13 +21,23 @@ export function Devengados() {
     useMovimientos()
   const { formatEur } = usePreferences()
 
+  const {
+    filtro,
+    filtered,
+    ques,
+    activo: filtroActivo,
+    setTipo,
+    setQue,
+    reset: resetFiltro,
+  } = useMovimientoVistaFilter(devengos)
+
   const spreadCount = useMemo(
-    () => devengos.filter((item) => item.fromSpread).length,
-    [devengos],
+    () => filtered.filter((item) => item.fromSpread).length,
+    [filtered],
   )
   const grouped = useMemo(
-    () => groupByMonthAndWeek(devengos),
-    [devengos],
+    () => groupByMonthAndWeek(filtered),
+    [filtered],
   )
   const [visible, setVisible] = useState<VisibleMonth | null>(null)
   const onVisibleMonth = useCallback((month: VisibleMonth | null) => {
@@ -79,6 +92,17 @@ export function Devengados() {
         </div>
       </header>
 
+      {devengos.length > 0 ? (
+        <MovimientoFilterBar
+          filtro={filtro}
+          ques={ques}
+          activo={filtroActivo}
+          onTipo={setTipo}
+          onQue={setQue}
+          onReset={resetFiltro}
+        />
+      ) : null}
+
       <div className="summary">
         <div className="summary__card summary__card--ingreso">
           <span className="summary__label">Ingresos asig.</span>
@@ -111,6 +135,20 @@ export function Devengados() {
           </div>
           <h2>Sin devengos aún</h2>
           <p>Cuando haya movimientos en Sheets, aparecerán aquí asignados.</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon" aria-hidden="true">
+            ▢
+          </div>
+          <h2>Nada con este filtro</h2>
+          <p>
+            No hay devengos que coincidan
+            {etiquetaVistaFiltro(filtro)
+              ? ` (${etiquetaVistaFiltro(filtro)})`
+              : ''}
+            . Prueba otro tipo o pulsa Quitar filtro.
+          </p>
         </div>
       ) : (
         <PeriodList

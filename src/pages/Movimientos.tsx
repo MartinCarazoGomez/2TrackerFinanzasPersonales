@@ -1,12 +1,15 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AddMovimientoModal } from '../components/AddMovimientoModal'
+import { MovimientoFilterBar } from '../components/MovimientoFilterBar'
 import { MovimientoRow } from '../components/MovimientoRow'
 import { PeriodList, type VisibleMonth } from '../components/PeriodList'
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { useMovimientos } from '../context/MovimientosContext'
 import { usePreferences } from '../context/PreferencesContext'
+import { useMovimientoVistaFilter } from '../hooks/useMovimientoVistaFilter'
 import { APP_NAME } from '../lib/appName'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
+import { etiquetaVistaFiltro } from '../lib/movimientoVistaFilter'
 import './Movimientos.css'
 
 export function Movimientos() {
@@ -33,9 +36,19 @@ export function Movimientos() {
     [movimientos],
   )
 
+  const {
+    filtro,
+    filtered,
+    ques,
+    activo: filtroActivo,
+    setTipo,
+    setQue,
+    reset: resetFiltro,
+  } = useMovimientoVistaFilter(movimientos)
+
   const grouped = useMemo(
-    () => groupByMonthAndWeek(movimientos),
-    [movimientos],
+    () => groupByMonthAndWeek(filtered),
+    [filtered],
   )
   const [visible, setVisible] = useState<VisibleMonth | null>(null)
   const onVisibleMonth = useCallback((month: VisibleMonth | null) => {
@@ -216,6 +229,17 @@ export function Movimientos() {
         </div>
       ) : null}
 
+      {movimientos.length > 0 ? (
+        <MovimientoFilterBar
+          filtro={filtro}
+          ques={ques}
+          activo={filtroActivo}
+          onTipo={setTipo}
+          onQue={setQue}
+          onReset={resetFiltro}
+        />
+      ) : null}
+
       <div className="summary">
         <div className="summary__card summary__card--ingreso">
           <span className="summary__label">Ingresos</span>
@@ -246,6 +270,20 @@ export function Movimientos() {
           <p>
             Se cargan desde Google Sheets al abrir la app. También puedes
             pulsar + para un apunte local.
+          </p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon" aria-hidden="true">
+            ±
+          </div>
+          <h2>Nada con este filtro</h2>
+          <p>
+            No hay movimientos que coincidan
+            {etiquetaVistaFiltro(filtro)
+              ? ` (${etiquetaVistaFiltro(filtro)})`
+              : ''}
+            . Prueba otro tipo o pulsa Quitar filtro.
           </p>
         </div>
       ) : (
