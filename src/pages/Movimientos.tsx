@@ -150,7 +150,19 @@ export function Movimientos() {
   return (
     <section className="page movimientos">
       <header className="page__header">
-        <p className="page__eyebrow">{APP_NAME}</p>
+        <div className="page__title-row">
+          <p className="page__eyebrow">{APP_NAME}</p>
+          {movimientos.length > 0 ? (
+            <MovimientoFilterBar
+              filtro={filtro}
+              ques={ques}
+              activo={filtroActivo}
+              onTipo={setTipo}
+              onQue={setQue}
+              onReset={resetFiltro}
+            />
+          ) : null}
+        </div>
         <h1>Gastos e ingresos</h1>
         <div className="movimientos__sync">
           <span
@@ -229,17 +241,6 @@ export function Movimientos() {
         </div>
       ) : null}
 
-      {movimientos.length > 0 ? (
-        <MovimientoFilterBar
-          filtro={filtro}
-          ques={ques}
-          activo={filtroActivo}
-          onTipo={setTipo}
-          onQue={setQue}
-          onReset={resetFiltro}
-        />
-      ) : null}
-
       <div className="summary">
         <div className="summary__card summary__card--ingreso">
           <span className="summary__label">Ingresos</span>
@@ -250,7 +251,7 @@ export function Movimientos() {
           <strong className="summary__value">{formatEur(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
-          <span>Balance{shown ? ` · ${shown.label}` : ''}</span>
+          <span className="summary__label">Balance</span>
           <strong
             className={
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
@@ -283,7 +284,7 @@ export function Movimientos() {
             {etiquetaVistaFiltro(filtro)
               ? ` (${etiquetaVistaFiltro(filtro)})`
               : ''}
-            . Prueba otro tipo o pulsa Quitar filtro.
+            . Abre los filtros para cambiarlo o quitarlo.
           </p>
         </div>
       ) : (

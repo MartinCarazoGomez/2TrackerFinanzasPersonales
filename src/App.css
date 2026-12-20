@@ -37,6 +37,19 @@
   color: var(--text);
 }
 
+.page__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.page__title-row .page__eyebrow {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
 .page__lead {
   margin: 0.65rem 0 0;
   max-width: 36ch;

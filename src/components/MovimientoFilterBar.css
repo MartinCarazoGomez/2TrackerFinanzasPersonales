@@ -1,8 +1,63 @@
 .mov-filter {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.mov-filter__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.mov-filter__btn.is-open,
+.mov-filter__btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent);
+}
+
+.mov-filter__btn.is-active::after {
+  content: '';
+  position: absolute;
+  top: 0.28rem;
+  right: 0.28rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.mov-filter__glyph {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.15;
+  stroke-linecap: round;
+}
+
+.mov-filter__panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 35;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
+  gap: 0.65rem;
+  width: min(21.5rem, calc(100vw - 2.3rem));
+  padding: 0.85rem 0.9rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 .mov-filter__head {
@@ -32,11 +87,8 @@
 
 .mov-filter__row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.15rem;
-  scrollbar-width: thin;
 }
 
 .mov-filter__chip {

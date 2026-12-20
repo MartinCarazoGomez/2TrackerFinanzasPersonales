@@ -64,7 +64,19 @@ export function Devengados() {
   return (
     <section className="page">
       <header className="page__header">
-        <p className="page__eyebrow">{APP_NAME}</p>
+        <div className="page__title-row">
+          <p className="page__eyebrow">{APP_NAME}</p>
+          {devengos.length > 0 ? (
+            <MovimientoFilterBar
+              filtro={filtro}
+              ques={ques}
+              activo={filtroActivo}
+              onTipo={setTipo}
+              onQue={setQue}
+              onReset={resetFiltro}
+            />
+          ) : null}
+        </div>
         <h1>Devengados</h1>
         <div className="movimientos__sync">
           <span className={`movimientos__sync-status is-${syncStatus}`}>
@@ -92,32 +104,19 @@ export function Devengados() {
         </div>
       </header>
 
-      {devengos.length > 0 ? (
-        <MovimientoFilterBar
-          filtro={filtro}
-          ques={ques}
-          activo={filtroActivo}
-          onTipo={setTipo}
-          onQue={setQue}
-          onReset={resetFiltro}
-        />
-      ) : null}
-
       <div className="summary">
         <div className="summary__card summary__card--ingreso">
-          <span className="summary__label">Ingresos asig.</span>
+          <span className="summary__label">Ingresos</span>
           <strong className="summary__value">
             {formatEur(totalIngresos)}
           </strong>
         </div>
         <div className="summary__card summary__card--gasto">
-          <span className="summary__label">Gastos asig.</span>
+          <span className="summary__label">Gastos</span>
           <strong className="summary__value">{formatEur(totalGastos)}</strong>
         </div>
         <div className="summary__balance">
-          <span>
-            Balance devengado{shown ? ` · ${shown.label}` : ''}
-          </span>
+          <span className="summary__label">Balance</span>
           <strong
             className={
               balance >= 0 ? 'summary__balance--pos' : 'summary__balance--neg'
@@ -147,7 +146,7 @@ export function Devengados() {
             {etiquetaVistaFiltro(filtro)
               ? ` (${etiquetaVistaFiltro(filtro)})`
               : ''}
-            . Prueba otro tipo o pulsa Quitar filtro.
+            . Abre los filtros para cambiarlo o quitarlo.
           </p>
         </div>
       ) : (

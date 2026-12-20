@@ -91,34 +91,39 @@
 
 .summary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.65rem;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
   margin-bottom: 1.4rem;
 }
 
-.summary__card {
+.summary__card,
+.summary__balance {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.9rem 1rem;
+  min-width: 0;
+  padding: 0.8rem 0.7rem;
   border-radius: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
 }
 
 .summary__label {
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
 }
 
-.summary__value {
-  font-size: 1.15rem;
+.summary__value,
+.summary__balance strong {
+  font-size: clamp(0.82rem, 3.4vw, 1.15rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .summary__card--ingreso .summary__value {
@@ -130,21 +135,11 @@
 }
 
 .summary__balance {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1rem;
-  border-radius: 0.9rem;
   background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
-  font-size: 0.9rem;
-  color: var(--muted);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
 }
 
 .summary__balance strong {
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
