@@ -125,6 +125,8 @@
 
 .settings-check span {
   opacity: 0.9;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .settings-check.is-ok {

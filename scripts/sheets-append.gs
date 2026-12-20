@@ -25,9 +25,26 @@ function doGet() {
 }
 
 function doPost(e) {
+  var data = null
   try {
     var raw = e && e.postData ? e.postData.contents : ''
-    var data = JSON.parse(raw || '{}')
+    if (!raw) {
+      return json_({
+        ok: false,
+        error: 'El POST llegó vacío. Apps Script no recibió el cuerpo.',
+        step: 'parse',
+        reason: 'empty_body',
+      })
+    }
+    try {
+      data = JSON.parse(raw)
+    } catch (parseErr) {
+      return json_({
+        ok: false,
+        error: 'JSON inválido en el POST: ' + String(parseErr),
+        step: 'parse',
+      })
+    }
     var got = String(data && data.token != null ? data.token : '').trim()
     var want = String(APPEND_TOKEN || '').trim()
     if (!got || got !== want) {
@@ -35,6 +52,8 @@ function doPost(e) {
         ok: false,
         error: 'unauthorized',
         reason: !got ? 'missing_token' : 'token_mismatch',
+        step: 'token',
+        action: data && data.action ? String(data.action) : '',
         // Solo longitudes: ayuda a ver espacios/pegados distintos sin filtrar el secreto.
         gotLength: got.length,
         wantLength: want.length,
@@ -47,6 +66,7 @@ function doPost(e) {
         ok: true,
         service: 'tracker-finanzas-append',
         ping: true,
+        action: 'ping',
       }
       if (data.spreadsheetId) {
         var pingSs = openSpreadsheet_(data.spreadsheetId)
@@ -58,9 +78,15 @@ function doPost(e) {
               'No se encontró la pestaña de entrada (gid ' +
               String(data.gid) +
               ').',
+            step: 'resolveSheet',
+            action: 'ping',
+            gid: data.gid,
+            spreadsheetId: data.spreadsheetId,
           })
         }
         pingPayload.sheetName = pingSheet.getName()
+        pingPayload.gid = pingSheet.getSheetId()
+        pingPayload.lastRow = pingSheet.getLastRow()
       }
       return json_(pingPayload)
     }
@@ -73,7 +99,13 @@ function doPost(e) {
       ? openSpreadsheet_(data.spreadsheetId)
       : SpreadsheetApp.getActiveSpreadsheet()
     if (!ss) {
-      return json_({ ok: false, error: 'No se pudo abrir el spreadsheet.' })
+      return json_({
+        ok: false,
+        error: 'No se pudo abrir el spreadsheet.',
+        step: 'openSpreadsheet',
+        action: 'append',
+        spreadsheetId: data.spreadsheetId || '',
+      })
     }
     var sheet = resolveSheet_(ss, data)
     if (!sheet) {
@@ -83,12 +115,28 @@ function doPost(e) {
           'No se encontró la pestaña de entrada (gid ' +
           String(data.gid) +
           ').',
+        step: 'resolveSheet',
+        action: 'append',
+        gid: data.gid,
+        spreadsheetId: data.spreadsheetId || '',
       })
     }
     appendFields_(sheet, data.fields || {})
-    return json_({ ok: true, sheetName: sheet.getName() })
+    return json_({
+      ok: true,
+      sheetName: sheet.getName(),
+      gid: sheet.getSheetId(),
+      lastRow: sheet.getLastRow(),
+    })
   } catch (err) {
-    return json_({ ok: false, error: String(err) })
+    return json_({
+      ok: false,
+      error: String(err),
+      step: 'doPost',
+      action: data && data.action ? String(data.action) : 'append',
+      gid: data && data.gid != null ? data.gid : '',
+      spreadsheetId: data && data.spreadsheetId ? String(data.spreadsheetId) : '',
+    })
   }
 }
 
@@ -107,12 +155,24 @@ function openSpreadsheet_(id) {
 
 function handleTrade_(data) {
   if (!data.spreadsheetId) {
-    return json_({ ok: false, error: 'missing spreadsheetId' })
+    return json_({
+      ok: false,
+      error: 'missing spreadsheetId',
+      step: 'trade',
+      action: 'trade',
+    })
   }
   var ss = SpreadsheetApp.openById(data.spreadsheetId)
   var hist = resolveSheet_(ss, { gid: data.historialGid })
   if (!hist) {
-    return json_({ ok: false, error: 'historial sheet not found' })
+    return json_({
+      ok: false,
+      error: 'historial sheet not found',
+      step: 'tradeHistorial',
+      action: 'trade',
+      gid: data.historialGid,
+      spreadsheetId: data.spreadsheetId,
+    })
   }
   appendFields_(hist, data.fields || {})
 
@@ -120,11 +180,18 @@ function handleTrade_(data) {
   if (pos && pos.sheetGid != null) {
     var posSheet = resolveSheet_(ss, { gid: pos.sheetGid })
     if (!posSheet) {
-      return json_({ ok: false, error: 'position sheet not found' })
+      return json_({
+        ok: false,
+        error: 'position sheet not found',
+        step: 'tradePosition',
+        action: 'trade',
+        gid: pos.sheetGid,
+        spreadsheetId: data.spreadsheetId,
+      })
     }
     upsertPosition_(posSheet, pos)
   }
-  return json_({ ok: true })
+  return json_({ ok: true, sheetName: hist.getName() })
 }
 
 function resolveSheet_(ss, data) {
@@ -137,8 +204,10 @@ function resolveSheet_(ss, data) {
     }
   }
   if (data && data.sheetName) {
-    return ss.getSheetByName(data.sheetName)
+    var named = ss.getSheetByName(data.sheetName)
+    if (named) return named
   }
+  // gid 0 es la primera pestaña de entrada en Gastos Martin.
   return ss.getSheets()[0]
 }
 
@@ -175,13 +244,17 @@ function appendFields_(sheet, fields) {
   if (prevRow >= 2 && formulaCols.length > 0) {
     for (var i = 0; i < formulaCols.length; i++) {
       var col = formulaCols[i]
-      var prevCell = sheet.getRange(prevRow, col)
-      if (prevCell.getFormula()) {
-        prevCell.copyTo(
-          sheet.getRange(nextRow, col),
-          SpreadsheetApp.CopyPasteType.PASTE_FORMULA,
-          false,
-        )
+      try {
+        var prevCell = sheet.getRange(prevRow, col)
+        if (prevCell.getFormula()) {
+          prevCell.copyTo(
+            sheet.getRange(nextRow, col),
+            SpreadsheetApp.CopyPasteType.PASTE_FORMULA,
+            false,
+          )
+        }
+      } catch (copyErr) {
+        // La fila ya está escrita: no tumbar el alta si falla copiar la fórmula.
       }
     }
   }
@@ -191,7 +264,8 @@ function appendFields_(sheet, fields) {
 function findNextDataRow_(sheet) {
   var last = sheet.getLastRow()
   if (last < 2) return 2
-  var values = sheet.getRange(2, 1, last, 1).getValues()
+  // getRange(row, column, numRows, numColumns): filas 2..last → last-1 filas.
+  var values = sheet.getRange(2, 1, last - 1, 1).getValues()
   var lastDataRow = 1
   for (var i = 0; i < values.length; i++) {
     var cell = values[i][0]
@@ -346,7 +420,7 @@ function upsertPosition_(sheet, pos) {
     setByHeader(keys.notas, 'Posición cerrada')
   }
 
-  sheet.getRange(foundRow, 1, foundRow, lastCol).setValues([rowValues])
+  sheet.getRange(foundRow, 1, 1, lastCol).setValues([rowValues])
 }
 
 function json_(obj) {

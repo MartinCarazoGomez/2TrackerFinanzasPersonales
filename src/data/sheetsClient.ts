@@ -1,5 +1,6 @@
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { parseAmount, parseCsv, rowsToObjects } from '../lib/csv'
+import { describeNetworkError, describeSheetsHttpFailure } from './sheetsHttp'
 import type {
   Categoria,
   DaysRule,
@@ -17,9 +18,38 @@ function csvUrl(gid: number): string {
 }
 
 async function fetchSheetCsv(gid: number): Promise<string> {
-  const res = await fetch(csvUrl(gid), { cache: 'no-store' })
-  if (!res.ok) throw new Error(`Sheets HTTP ${res.status}`)
-  return res.text()
+  try {
+    const res = await fetch(csvUrl(gid), { cache: 'no-store' })
+    const text = await res.text()
+    if (!res.ok) {
+      throw new Error(
+        describeSheetsHttpFailure({
+          step: `leer hoja gid ${gid}`,
+          res,
+          text,
+          fallback: 'No se pudo leer Google Sheets.',
+        }),
+      )
+    }
+    if (!text.trim()) {
+      throw new Error(`Paso: leer hoja gid ${gid} · la hoja devolvió vacío`)
+    }
+    if (text.trim().startsWith('<')) {
+      throw new Error(
+        describeSheetsHttpFailure({
+          step: `leer hoja gid ${gid}`,
+          res,
+          text,
+          fallback:
+            'Sheets devolvió HTML. La hoja tiene que seguir en “cualquier persona con el enlace”.',
+        }),
+      )
+    }
+    return text
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Paso:')) throw err
+    throw new Error(describeNetworkError(`leer hoja gid ${gid}`, err))
+  }
 }
 
 function norm(s: string): string {

@@ -4,6 +4,11 @@ import {
   getSheetsAppendConfig,
   type AppendResult,
 } from './sheetsAppend'
+import {
+  describeNetworkError,
+  describeSheetsHttpFailure,
+  parseSheetsJson,
+} from './sheetsHttp'
 
 export type TradeTipo = 'Compra' | 'Venta'
 
@@ -207,29 +212,26 @@ export async function appendPortfolioTrade(
       body: JSON.stringify(body),
     })
     const text = await res.text()
-    let parsed: { ok?: boolean; error?: string } | null = null
-    try {
-      parsed = JSON.parse(text) as { ok?: boolean; error?: string }
-    } catch {
-      /* Apps Script a veces devuelve HTML de login */
-    }
+    const parsed = parseSheetsJson(text)
 
     if (!res.ok || !parsed?.ok) {
       return {
         ok: false,
-        error:
-          parsed?.error ||
-          `No se pudo escribir la operación (HTTP ${res.status}). Revisa Apps Script y el acceso al spreadsheet de patrimonio.`,
+        error: describeSheetsHttpFailure({
+          step: 'escribir operación de portfolio',
+          res,
+          text,
+          parsed,
+          fallback:
+            'No se pudo escribir la operación. Revisa Apps Script y el acceso al spreadsheet de patrimonio.',
+        }),
       }
     }
     return { ok: true }
   } catch (err) {
     return {
       ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : 'Error de red al escribir la operación',
+      error: describeNetworkError('escribir operación de portfolio', err),
     }
   }
 }

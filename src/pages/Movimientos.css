@@ -10,6 +10,8 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .movimientos__sync-status.is-loading {
