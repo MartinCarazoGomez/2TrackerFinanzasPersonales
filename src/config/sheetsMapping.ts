@@ -42,7 +42,7 @@ export const SHEETS_CONFIG = {
      */
     columns: {
       datePaid: 'Fecha Pago',
-      /** Momento en que la app envió la fila. No se pide en el formulario. */
+      /** Hora local del envío, HH:MM:SS. No se pide en el formulario. */
       horaRegistro: 'Hora Registro',
       dateAccrual: 'Fecha Devengo',
       /** C: Gasto | Ingreso | Transferencia */

@@ -234,7 +234,9 @@ function appendFields_(sheet, fields) {
         ? fields[key]
         : ''
       if (sent !== '' && sent != null) return sent
-      return new Date()
+      var now = new Date()
+      var pad = function (n) { return (n < 10 ? '0' : '') + n }
+      return pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds())
     }
     if (Object.prototype.hasOwnProperty.call(fields, key)) {
       return fields[key]

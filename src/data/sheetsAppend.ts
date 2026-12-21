@@ -69,10 +69,10 @@ function toSheetDate(iso: string): string {
   return `${m[3]}/${m[2]}/${m[1]}`
 }
 
-/** Fecha y hora locales del momento de la petición, para cronología en Sheets. */
-function toSheetDateTime(now = new Date()): string {
+/** Hora local del momento de la petición: HH:MM:SS, para cronología en Sheets. */
+function toSheetTime(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
 }
 
 /** Construye celdas con las cabeceras exactas de la hoja. */
@@ -133,7 +133,7 @@ export function movimientoToSheetFields(
 
   return {
     [col.datePaid]: fechaPago,
-    [col.horaRegistro]: toSheetDateTime(),
+    [col.horaRegistro]: toSheetTime(),
     [col.dateAccrual]: fechaDevengo,
     [col.tipoOperacion]: tipoOperacionSheetLabel(m.tipo),
     [col.originalAmount]: original,

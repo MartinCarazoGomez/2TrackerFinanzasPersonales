@@ -63,7 +63,7 @@ const QUICK_GASTO: Record<
     amount: '7,5',
     description: 'Comida BBVA',
     que: 'Alimento',
-    detalle: 'comida',
+    detalle: 'Comida',
   },
   cafe: {
     amount: '1,45',
