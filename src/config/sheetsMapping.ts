@@ -5,11 +5,11 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  *
  * Hoja actual (gid 0) cabeceras:
- * A Fecha Pago | B Fecha Devengo | C Tipo de operación |
- * D Importe Original | E Importe (EUR) (fórmula) | F Moneda |
- * G Comercio - Deudor | H Persona / Situación | I Qué | J Detalle |
- * K Descripción | L Método de Pago | M Transferencia De | N Transferencia Hasta |
- * O ¿Repartir en el tiempo? | P Fecha Inicio | Q Fecha Fin | R Regla de Días
+ * A Fecha Pago | B Hora Registro | C Fecha Devengo | D Tipo de operación |
+ * E Importe Original | F Importe (EUR) (fórmula) | G Moneda |
+ * H Comercio - Deudor | I Persona / Situación | J Qué | K Detalle |
+ * L Descripción | M Método de Pago | N Transferencia De | O Transferencia Hasta |
+ * P ¿Repartir en el tiempo? | Q Fecha Inicio | R Fecha Fin | S Regla de Días
  */
 
 export const SHEETS_CONFIG = {
@@ -42,13 +42,15 @@ export const SHEETS_CONFIG = {
      */
     columns: {
       datePaid: 'Fecha Pago',
+      /** Momento en que la app envió la fila. No se pide en el formulario. */
+      horaRegistro: 'Hora Registro',
       dateAccrual: 'Fecha Devengo',
       /** C: Gasto | Ingreso | Transferencia */
       tipoOperacion: 'Tipo de operación',
       originalAmount: 'Importe Original',
       /**
-       * Importe en EUR (columna E): fórmula en Sheets a partir de
-       * Importe Original (D) + Moneda (F). La app NO escribe esta columna.
+       * Importe en EUR (columna F): fórmula en Sheets a partir de
+       * Importe Original (E) + Moneda (G). La app NO escribe esta columna.
        */
       amount: 'Importe (EUR)',
       currency: 'Moneda',

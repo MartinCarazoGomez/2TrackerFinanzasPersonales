@@ -24,7 +24,7 @@ function staticRates(base: string): Record<string, number> {
 async function fetchFrankfurter(base: string): Promise<Record<string, number> | null> {
   try {
     const res = await fetch(
-      `https://api.frankfurter.app/latest?from=${encodeURIComponent(base)}`,
+      `https://api.frankfurter.dev/v1/latest?from=${encodeURIComponent(base)}`,
     )
     if (!res.ok) return null
     const data = (await res.json()) as { rates?: Record<string, number> }

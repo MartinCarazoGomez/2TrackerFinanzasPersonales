@@ -69,6 +69,12 @@ function toSheetDate(iso: string): string {
   return `${m[3]}/${m[2]}/${m[1]}`
 }
 
+/** Fecha y hora locales del momento de la petición, para cronología en Sheets. */
+function toSheetDateTime(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+}
+
 /** Construye celdas con las cabeceras exactas de la hoja. */
 export function movimientoToSheetFields(
   m: Pick<
@@ -98,7 +104,7 @@ export function movimientoToSheetFields(
   const col = SHEETS_CONFIG.movimientos.columns
   const isTransfer = m.tipo === 'transferencia'
   const isIngreso = m.tipo === 'ingreso'
-  // Importe Original (D). Importe (EUR) (E) es fórmula (D + F Moneda).
+  // Importe Original (E). Importe (EUR) (F) es fórmula (E + G Moneda).
   const originalBase =
     m.originalAmount != null ? m.originalAmount : m.cantidad
   const original = isTransfer
@@ -127,10 +133,11 @@ export function movimientoToSheetFields(
 
   return {
     [col.datePaid]: fechaPago,
+    [col.horaRegistro]: toSheetDateTime(),
     [col.dateAccrual]: fechaDevengo,
     [col.tipoOperacion]: tipoOperacionSheetLabel(m.tipo),
     [col.originalAmount]: original,
-    // No enviar col.amount («Importe (EUR)»): la hoja calcula E desde D+F.
+    // No enviar col.amount («Importe (EUR)»): la hoja calcula F desde E+G.
     [col.currency]: currency,
     [col.merchant]: merchant,
     [col.description]: m.description || '',

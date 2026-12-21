@@ -32,9 +32,13 @@ type Holding = {
   liveValorEur: number | null
 }
 
+type CashFlow = { date: string; delta: number }
+
 type Ledger = {
   from: string | null
   cashEur: number
+  /** Cambio de efectivo de cada operación, para no perder la caja al comprar o vender. */
+  cashFlows: CashFlow[]
   holdings: Holding[]
 }
 
@@ -110,6 +114,43 @@ function priceCursor(series: CloseSeries | null): (date: string) => number | nul
     if (index >= 0) return points[index][1]
     return points[0][1]
   }
+}
+
+/**
+ * Efectivo al cierre de `day`, reconstruido hacia atrás desde el saldo de hoy.
+ * Una compra o aportación baja la caja; una venta, retirada o dividendo la sube.
+ */
+function cashCursor(flows: CashFlow[], cashToday: number): (date: string) => number {
+  const byDate = new Map<string, number>()
+  for (const flow of flows) {
+    byDate.set(flow.date, (byDate.get(flow.date) ?? 0) + flow.delta)
+  }
+  const dates = [...byDate.keys()].sort()
+  return (day: string) => {
+    let future = 0
+    for (let i = dates.length - 1; i >= 0; i--) {
+      if (dates[i] <= day) break
+      future += byDate.get(dates[i]) ?? 0
+    }
+    return cashToday - future
+  }
+}
+
+/** Compra y aportación sacan efectivo; venta, retirada y dividendo lo meten. */
+function cashDelta(tipo: string, eur: number): number | null {
+  if (!Number.isFinite(eur)) return null
+  const amount = Math.abs(eur)
+  if (!(amount > 0)) return null
+  const t = tipo.trim().toLowerCase()
+  if (t.startsWith('compra') || t.startsWith('aport')) return -amount
+  if (t.startsWith('venta') || t.startsWith('retir') || t.startsWith('dividend')) return amount
+  return null
+}
+
+function sheetDay(raw: string | undefined): string | null {
+  const text = (raw ?? '').trim()
+  if (!text) return null
+  return parseSheetDate(text.slice(0, 10)) ?? parseSheetDate(text)
 }
 
 function qtyCursor(steps: QtyStep[]): (date: string) => number {
@@ -195,7 +236,7 @@ function buildLedger(input: {
 
   const ops = input.historial
     .map((row) => ({
-      fecha: (row[histCol.fecha] ?? '').slice(0, 10),
+      fecha: sheetDay(row[histCol.fecha]) ?? '',
       hora: row[histCol.hora] ?? '',
       tipo: row[histCol.tipo] ?? '',
       ticker: (row[histCol.ticker] ?? '').trim(),
@@ -207,9 +248,12 @@ function buildLedger(input: {
 
   const book = new Map<string, Book>()
   const changes = new Map<string, QtyStep[]>()
+  const cashFlows: CashFlow[] = []
   let from: string | null = null
 
   for (const op of ops) {
+    const delta = cashDelta(op.tipo, op.eur)
+    if (delta != null) cashFlows.push({ date: op.fecha, delta })
     const flow = flowOf(op.tipo)
     if (flow === 'ignore') continue
     const shares = Number.isFinite(op.cantidad) ? Math.abs(op.cantidad) : 0
@@ -262,7 +306,7 @@ function buildLedger(input: {
     })
   }
 
-  return { from, cashEur, holdings }
+  return { from, cashEur, cashFlows, holdings }
 }
 
 async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
@@ -295,10 +339,11 @@ async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
   const qtyAt = ledger.holdings.map((holding) => qtyCursor(holding.qtySteps))
   const priceAt = markets.map((series) => priceCursor(series))
   const currencyAt = markets.map((series) => series?.currency ?? 'EUR')
+  const cashAt = cashCursor(ledger.cashFlows, ledger.cashEur)
 
   const steps: Step[] = []
   for (const day of eachDay(from, to)) {
-    let sum = day === to ? ledger.cashEur : 0
+    let sum = cashAt(day)
     ledger.holdings.forEach((holding, i) => {
       const qty = qtyAt[i](day)
       if (qty <= 1e-8) return

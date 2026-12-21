@@ -62,7 +62,7 @@ async function fetchBinance(id: string): Promise<number | null> {
 async function fetchFxToEur(code: string): Promise<number | null> {
   try {
     const res = await fetch(
-      `https://api.frankfurter.app/latest?from=${encodeURIComponent(code)}&to=EUR`,
+      `https://api.frankfurter.dev/v1/latest?from=${encodeURIComponent(code)}&to=EUR`,
     )
     if (!res.ok) return null
     const data = (await res.json()) as { rates?: { EUR?: number } }

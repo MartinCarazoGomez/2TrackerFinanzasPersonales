@@ -9,6 +9,7 @@ import {
   fetchListasCatalog,
   type ListasCatalog,
 } from '../data/sheetsClient'
+import { ICONS } from '../data/categorias'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { todayISO } from '../lib/format'
 import { convertAmount, getRates } from '../lib/fx'
@@ -51,6 +52,26 @@ type Props = {
 }
 
 type Intent = 'ingreso' | 'gasto' | 'transferencia'
+
+type QuickGasto = 'comida' | 'cafe'
+
+const QUICK_GASTO: Record<
+  QuickGasto,
+  { amount: string; description: string; que: string; detalle: string }
+> = {
+  comida: {
+    amount: '7,5',
+    description: 'Comida BBVA',
+    que: 'Alimento',
+    detalle: 'comida',
+  },
+  cafe: {
+    amount: '1,45',
+    description: 'café BBVA',
+    que: 'Café / Tomar algo',
+    detalle: 'café',
+  },
+}
 
 type Step =
   | 'tipo'
@@ -170,6 +191,7 @@ export function AddMovimientoModal({
   const [customBank, setCustomBank] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quick, setQuick] = useState<QuickGasto | null>(null)
 
   const steps = stepsFor(intent, spreadOverTime)
 
@@ -201,6 +223,7 @@ export function AddMovimientoModal({
     setCustomBank('')
     setSaving(false)
     setError(null)
+    setQuick(null)
 
     let cancelled = false
     void fetchListasCatalog()
@@ -278,7 +301,51 @@ export function AddMovimientoModal({
     setCustom('')
     setCustomBank('')
     setError(null)
+    setQuick(null)
     setStep('importe')
+  }
+
+  function clearQuick() {
+    const today = todayISO()
+    setQuick(null)
+    setDigits('0')
+    setCurrency('EUR')
+    setDescription('')
+    setMerchant('')
+    setPersona('')
+    setQue('')
+    setDetalle('')
+    setPaymentMethod('')
+    setPaidToday(true)
+    setAccruedToday(true)
+    setSpreadOverTime(false)
+    setFechaPago(today)
+    setFechaDevengo(today)
+    setError(null)
+  }
+
+  function applyQuick(kind: QuickGasto) {
+    if (quick === kind) {
+      clearQuick()
+      return
+    }
+    const preset = QUICK_GASTO[kind]
+    const today = todayISO()
+    setQuick(kind)
+    setDigits(preset.amount)
+    setCurrency('EUR')
+    setDescription(preset.description)
+    setMerchant('BBVA')
+    setPersona('BBVA')
+    setQue(preset.que)
+    setDetalle(preset.detalle)
+    setPaymentMethod('Revolut')
+    setPaidToday(true)
+    setAccruedToday(true)
+    setSpreadOverTime(false)
+    setFechaPago(today)
+    setFechaDevengo(today)
+    setError(null)
   }
 
   function continueFromTransferBanks() {
@@ -625,7 +692,10 @@ export function AddMovimientoModal({
               type="button"
               className={`tipo-toggle__btn${intent === 'ingreso' ? ' is-active is-ingreso' : ''}`}
               disabled={saving}
-              onClick={() => setIntent('ingreso')}
+              onClick={() => {
+                setIntent('ingreso')
+                setQuick(null)
+              }}
             >
               Ingreso
             </button>
@@ -703,15 +773,56 @@ export function AddMovimientoModal({
               )}
             </div>
 
-            <button
-              type="button"
-              className="wizard-next"
-              disabled={!canAdvanceImporte}
-              onClick={goNext}
-              aria-label="Siguiente"
-            >
-              →
-            </button>
+            {quick && intent === 'gasto' ? (
+              <p className="wizard-quick__hint">
+                {QUICK_GASTO[quick].description} · Revolut · BBVA ·{' '}
+                {QUICK_GASTO[quick].que}
+              </p>
+            ) : null}
+
+            <div className="wizard-amount__actions">
+              {intent === 'gasto' ? (
+                <div className="wizard-quick" role="group" aria-label="Gasto rápido">
+                  <button
+                    type="button"
+                    className={`wizard-quick__btn${quick === 'comida' ? ' is-selected' : ''}`}
+                    disabled={saving}
+                    aria-pressed={quick === 'comida'}
+                    onClick={() => applyQuick('comida')}
+                  >
+                    {ICONS.alimento()}
+                    Comida
+                  </button>
+                  <button
+                    type="button"
+                    className={`wizard-quick__btn${quick === 'cafe' ? ' is-selected' : ''}`}
+                    disabled={saving}
+                    aria-pressed={quick === 'cafe'}
+                    onClick={() => applyQuick('cafe')}
+                  >
+                    {ICONS.cafe()}
+                    Café
+                  </button>
+                </div>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                className={`wizard-next${quick && intent === 'gasto' ? ' is-send' : ''}`}
+                disabled={!canAdvanceImporte || saving}
+                onClick={() => {
+                  if (quick && intent === 'gasto') {
+                    void finishNormal()
+                    return
+                  }
+                  goNext()
+                }}
+                aria-label={quick && intent === 'gasto' ? 'Guardar en Sheets' : 'Siguiente'}
+              >
+                →
+              </button>
+            </div>
           </div>
         ) : null}
 

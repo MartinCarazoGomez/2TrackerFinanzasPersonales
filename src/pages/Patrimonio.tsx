@@ -320,9 +320,8 @@ const PatrimonioCard = memo(function PatrimonioCard({
         <p className="evo-card__note">Sin saldo ni cartera en este periodo.</p>
       ) : model.portfolioFromSheet ? (
         <p className="evo-card__note">
-          Cada día usa el cierre de ese día y la cantidad del historial. El valor
-          de hoy es el de la hoja. La cripto sin fecha de compra usa la cantidad
-          de ahora.
+          Cada día suma el cierre, la cantidad del historial y el efectivo.
+          El valor de hoy es el de la hoja.
         </p>
       ) : (
         <>

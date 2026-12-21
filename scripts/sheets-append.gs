@@ -218,8 +218,9 @@ function isFormulaHeader_(key) {
 function appendFields_(sheet, fields) {
   var lastCol = Math.max(sheet.getLastColumn(), 1)
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0]
-  // «Importe (EUR)» es fórmula (ahora columna E). Nunca se pisa con un valor.
+  // «Importe (EUR)» es fórmula. Nunca se pisa con un valor.
   // El resto de columnas no enviadas también copian fórmula si la hay encima.
+  // «Hora Registro» guarda el instante de la petición, para la cronología.
   var formulaCols = []
   var row = headers.map(function (header, idx) {
     var key = String(header || '').trim()
@@ -227,6 +228,13 @@ function appendFields_(sheet, fields) {
     if (isFormulaHeader_(key)) {
       formulaCols.push(idx + 1)
       return ''
+    }
+    if (key === 'Hora Registro') {
+      var sent = Object.prototype.hasOwnProperty.call(fields, key)
+        ? fields[key]
+        : ''
+      if (sent !== '' && sent != null) return sent
+      return new Date()
     }
     if (Object.prototype.hasOwnProperty.call(fields, key)) {
       return fields[key]

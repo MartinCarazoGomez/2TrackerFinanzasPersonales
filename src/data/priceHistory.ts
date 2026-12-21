@@ -9,8 +9,9 @@ import { toMarketSymbol } from './liveQuotes'
 
 const CACHE_KEY = `${APP_STORAGE_PREFIX}-price-history`
 const FRESH_MS = 10 * 60 * 1000
-/** Yahoo no envía CORS. Este proxy deja leer el gráfico desde el navegador. */
-const READ_PROXY = 'https://proxy.cors.dev/'
+/** Yahoo no envía CORS. Estos proxies dejan leer el gráfico desde el navegador. */
+const READ_PROXIES = ['https://proxy.corsfix.com/?', 'https://proxy.cors.dev/']
+const FETCH_MS = 8000
 
 const CRYPTO = new Set([
   'BTC',
@@ -212,13 +213,21 @@ function parseYahoo(data: YahooChart): CloseSeries | null {
 }
 
 async function fetchJson(url: string): Promise<unknown | null> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), FETCH_MS)
   try {
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: ctrl.signal })
     if (!res.ok) return null
     return await res.json()
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
+}
+
+function proxied(direct: string): string[] {
+  return [...READ_PROXIES.map((proxy) => `${proxy}${direct}`), direct]
 }
 
 async function fetchYahoo(symbol: string, from: string, to: string): Promise<CloseSeries | null> {
@@ -227,7 +236,7 @@ async function fetchYahoo(symbol: string, from: string, to: string): Promise<Clo
   const direct =
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}` +
     `?interval=1d&period1=${period1}&period2=${period2}`
-  for (const url of [`${READ_PROXY}${direct}`, direct]) {
+  for (const url of proxied(direct)) {
     const data = await fetchJson(url)
     if (!data) continue
     const series = parseYahoo(data as YahooChart)
@@ -272,8 +281,12 @@ function parseFx(data: { rates?: Record<string, { EUR?: number }> }): CloseSerie
 }
 
 async function fetchFx(currency: string, from: string, to: string): Promise<CloseSeries | null> {
-  const direct = `https://api.frankfurter.app/${from}..${to}?from=${encodeURIComponent(currency)}&to=EUR`
-  for (const url of [direct, `${READ_PROXY}${direct}`]) {
+  const query = `from=${encodeURIComponent(currency)}&to=EUR`
+  const urls = [
+    `https://api.frankfurter.dev/v1/${from}..${to}?${query}`,
+    `https://api.frankfurter.app/${from}..${to}?${query}`,
+  ]
+  for (const url of urls) {
     const data = await fetchJson(url)
     if (!data) continue
     const series = parseFx(data as { rates?: Record<string, { EUR?: number }> })
