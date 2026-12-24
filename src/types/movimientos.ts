@@ -1,9 +1,16 @@
-export type MovimientoTipo = 'ingreso' | 'gasto' | 'transferencia'
+export type MovimientoTipo = 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
 
-/** Valor de la columna C «Tipo de operación» en Gastos Martin. */
+/** Comprada = sale dinero (importe negativo). Recibida = entra (positivo). */
+export type DeudaSentido = 'comprada' | 'recibida'
+
+/** Efecto en caja: las deudas cuentan como gasto o ingreso según el sentido. */
+export type EfectoCaja = 'ingreso' | 'gasto' | 'transferencia'
+
+/** Valor de la columna «Tipo de operación» en Gastos Martin. */
 export function tipoOperacionSheetLabel(tipo: MovimientoTipo): string {
   if (tipo === 'ingreso') return 'Ingreso'
   if (tipo === 'transferencia') return 'Transferencia'
+  if (tipo === 'deuda') return 'Deuda'
   return 'Gasto'
 }
 
@@ -12,16 +19,19 @@ export function tipoOperacionFromSheet(raw: string): MovimientoTipo | null {
   if (t === 'gasto') return 'gasto'
   if (t === 'ingreso') return 'ingreso'
   if (t === 'transferencia') return 'transferencia'
+  if (t === 'deuda') return 'deuda'
   return null
 }
 
 type TransferHints = {
   tipo?: MovimientoTipo
+  deudaSentido?: DeudaSentido
   transferFrom?: string
   transferTo?: string
   subcategory?: string
   detail?: string
   description?: string
+  categoryGroup?: string
   /** Importe con signo (p. ej. de Sheets) si no hay De/Hasta. */
   amountSigned?: number
 }
@@ -57,15 +67,37 @@ export function clasificarTipoMovimiento(m: TransferHints): MovimientoTipo {
     return 'transferencia'
   }
 
-  if (m.tipo === 'gasto' || m.tipo === 'ingreso' || m.tipo === 'transferencia') {
+  if (
+    m.tipo === 'gasto' ||
+    m.tipo === 'ingreso' ||
+    m.tipo === 'transferencia' ||
+    m.tipo === 'deuda'
+  ) {
     return m.tipo
   }
+  if ((m.categoryGroup ?? '').trim().toLowerCase() === 'deudas') return 'deuda'
   return (m.amountSigned ?? 0) < 0 ? 'gasto' : 'ingreso'
 }
 
 /** True solo para traspaso interno (no entra ni sale de tu bolsillo). */
 export function isTransferenciaMovimiento(m: TransferHints): boolean {
   return clasificarTipoMovimiento(m) === 'transferencia'
+}
+
+export function deudaSentidoFromSigned(amountSigned: number): DeudaSentido {
+  return amountSigned < 0 ? 'comprada' : 'recibida'
+}
+
+/**
+ * Cómo mueve la caja: Deuda comprada = gasto, Deuda recibida = ingreso.
+ * El resto respeta clasificarTipoMovimiento.
+ */
+export function efectoCajaMovimiento(m: TransferHints): EfectoCaja {
+  const kind = clasificarTipoMovimiento(m)
+  if (kind !== 'deuda') return kind
+  if (m.deudaSentido === 'recibida') return 'ingreso'
+  if (m.deudaSentido === 'comprada') return 'gasto'
+  return (m.amountSigned ?? 0) < 0 ? 'gasto' : 'ingreso'
 }
 
 /** Coincide con la columna “Qué” de la hoja (mismas para gasto e ingreso). */
@@ -104,6 +136,8 @@ export type PersonaGasto = {
 export type Movimiento = {
   id: string
   tipo: MovimientoTipo
+  /** Solo deudas: comprada (sale) o recibida (entra). */
+  deudaSentido?: DeudaSentido
   /** Importe en EUR (columna Amount (EUR)). */
   cantidad: number
   categoria: Categoria
@@ -145,6 +179,7 @@ export type Devengo = {
   id: string
   parentId: string
   tipo: MovimientoTipo
+  deudaSentido?: DeudaSentido
   cantidad: number
   categoria: Categoria
   fecha: string

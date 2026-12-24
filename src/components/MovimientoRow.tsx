@@ -5,6 +5,7 @@ import { formatFecha } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import {
   clasificarTipoMovimiento,
+  efectoCajaMovimiento,
   type Movimiento,
 } from '../types/movimientos'
 import './MovimientoRow.css'
@@ -33,7 +34,8 @@ export function MovimientoRow({
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
-  const kind = clasificarTipoMovimiento(movimiento)
+  const kind = efectoCajaMovimiento(movimiento)
+  const isDeuda = clasificarTipoMovimiento(movimiento) === 'deuda'
   const isTransfer = kind === 'transferencia'
   const isIngreso = kind === 'ingreso'
   const isLocal = movimiento.source === 'local'
@@ -102,7 +104,7 @@ export function MovimientoRow({
     return (
       <button
         type="button"
-        className={`mov-row mov-row--${kind}${selected ? ' is-selected' : ''}`}
+        className={`mov-row mov-row--${kind}${isDeuda ? ' mov-row--deuda' : ''}${selected ? ' is-selected' : ''}`}
         aria-pressed={selected}
         aria-label={`${selected ? 'Quitar' : 'Seleccionar'} ${line}: ${amountLabel}`}
         onClick={() => onToggleSelect?.(movimiento.id)}
@@ -115,7 +117,7 @@ export function MovimientoRow({
   return (
     <Link
       to={`/movimiento/${movimiento.id}`}
-      className={`mov-row mov-row--${kind}`}
+      className={`mov-row mov-row--${kind}${isDeuda ? ' mov-row--deuda' : ''}`}
       aria-label={`${line}: ${amountLabel}`}
     >
       {body}

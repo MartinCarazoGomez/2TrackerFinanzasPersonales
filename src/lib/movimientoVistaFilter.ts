@@ -2,7 +2,9 @@ import { QUE_LABELS } from '../data/sheetFieldOptions'
 import { getCategoriaMeta } from '../data/categorias'
 import {
   clasificarTipoMovimiento,
+  efectoCajaMovimiento,
   type Categoria,
+  type DeudaSentido,
   type MovimientoTipo,
 } from '../types/movimientos'
 
@@ -21,6 +23,7 @@ export const TIPO_VISTA_OPCIONES: { id: TipoVistaFiltro; label: string }[] = [
   { id: 'ingreso', label: 'Ingresos' },
   { id: 'gasto', label: 'Gastos' },
   { id: 'transferencia', label: 'Traspasos' },
+  { id: 'deuda', label: 'Deudas' },
 ]
 
 const QUE_PREFERRED = [
@@ -35,12 +38,14 @@ const QUE_PREFERRED = [
 
 export type VistaFilterable = {
   tipo: MovimientoTipo
+  deudaSentido?: DeudaSentido
   categoria?: Categoria | string
   subcategory?: string
   transferFrom?: string
   transferTo?: string
   detail?: string
   description?: string
+  categoryGroup?: string
 }
 
 function norm(value: string): string {
@@ -60,7 +65,9 @@ export function matchesVistaFiltro(
   item: VistaFilterable,
   filtro: VistaFiltro,
 ): boolean {
-  if (filtro.tipo !== 'todos' && clasificarTipoMovimiento(item) !== filtro.tipo) {
+  if (filtro.tipo === 'deuda') {
+    if (clasificarTipoMovimiento(item) !== 'deuda') return false
+  } else if (filtro.tipo !== 'todos' && efectoCajaMovimiento(item) !== filtro.tipo) {
     return false
   }
   if (filtro.que !== 'todos') {
@@ -104,6 +111,7 @@ export function etiquetaVistaFiltro(filtro: VistaFiltro): string {
   if (filtro.tipo === 'ingreso') parts.push('ingresos')
   if (filtro.tipo === 'gasto') parts.push('gastos')
   if (filtro.tipo === 'transferencia') parts.push('traspasos')
+  if (filtro.tipo === 'deuda') parts.push('deudas')
   if (filtro.que !== 'todos') parts.push(filtro.que)
   return parts.join(' · ')
 }

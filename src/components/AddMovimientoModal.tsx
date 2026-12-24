@@ -17,6 +17,7 @@ import { convertAmount, getRates } from '../lib/fx'
 import type {
   Categoria,
   DaysRule,
+  DeudaSentido,
   Movimiento,
   MovimientoTipo,
 } from '../types/movimientos'
@@ -24,6 +25,7 @@ import './AddMovimientoModal.css'
 
 export type NuevoMovimientoInput = {
   tipo: MovimientoTipo
+  deudaSentido?: DeudaSentido
   cantidad: number
   categoria: Categoria
   fecha: string
@@ -54,10 +56,6 @@ type Props = {
 
 type Intent = 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
 
-type DeudaRama = 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
-
-type DeudaSentido = 'comprada' | 'recibida'
-
 type CashIntent = 'ingreso' | 'gasto' | 'transferencia'
 
 type QuickGasto = 'comida' | 'cafe'
@@ -82,7 +80,6 @@ const QUICK_GASTO: Record<
 
 type Step =
   | 'tipo'
-  | 'deudaTipo'
   | 'deudaSentido'
   | 'importe'
   | 'descripcion'
@@ -98,7 +95,6 @@ type Step =
 
 const STEP_TITLE: Record<Step, string> = {
   tipo: '¿Qué quieres registrar?',
-  deudaTipo: '¿Qué deuda quieres registrar?',
   deudaSentido: '¿Comprada o recibida?',
   importe: 'Cantidad',
   descripcion: 'Descripción',
@@ -120,51 +116,38 @@ function transferPrefix(from: string, to: string): string {
   return 'Transferencia'
 }
 
-function titleForStep(step: Step, que: string): string {
+function titleForStep(step: Step, que: string, fromDeuda = false): string {
   if (step === 'detalle' && que.trim()) return `Detalle · ${que}`
   if (step === 'fechas') return 'Fechas y prorrateo'
+  if (step === 'comercio' && fromDeuda) return 'Deudor'
   return STEP_TITLE[step]
 }
 
 function cashIntentOf(
   intent: Intent | null,
-  deudaRama: DeudaRama | null,
   deudaSentido: DeudaSentido,
 ): CashIntent | null {
   if (intent === 'ingreso' || intent === 'gasto' || intent === 'transferencia') {
     return intent
   }
-  if (intent !== 'deuda' || !deudaRama) return null
-  if (deudaRama === 'ingreso' || deudaRama === 'gasto' || deudaRama === 'transferencia') {
-    return deudaRama
-  }
+  if (intent !== 'deuda') return null
   return deudaSentido === 'recibida' ? 'ingreso' : 'gasto'
 }
 
 /** Mismos pasos para ingreso y gasto; solo cambia el signo (tipo). */
-function stepsFor(
-  intent: Intent | null,
-  spread: boolean,
-  deudaRama: DeudaRama | null,
-): Step[] {
-  if (intent === 'deuda' && !deudaRama) return ['tipo', 'deudaTipo']
-  const cash = cashIntentOf(intent, deudaRama, 'comprada')
-  const prefix: Step[] =
-    intent === 'deuda'
-      ? deudaRama === 'deuda'
-        ? ['tipo', 'deudaTipo', 'deudaSentido']
-        : ['tipo', 'deudaTipo']
-      : ['tipo']
-  if (cash === 'transferencia') {
-    return [...prefix, 'importe', 'transfer', 'transferDesc']
+function stepsFor(intent: Intent | null, spread: boolean): Step[] {
+  if (intent === 'transferencia') {
+    return ['tipo', 'importe', 'transfer', 'transferDesc']
   }
+  const prefix: Step[] =
+    intent === 'deuda' ? ['tipo', 'deudaSentido'] : ['tipo']
   const base: Step[] = [
     ...prefix,
     'importe',
     'plataforma',
     'descripcion',
     'comercio',
-    'persona',
+    ...(intent === 'deuda' ? [] : (['persona'] as Step[])),
     'que',
     'detalle',
     'fechas',
@@ -206,7 +189,6 @@ export function AddMovimientoModal({
 
   const [step, setStep] = useState<Step>('tipo')
   const [intent, setIntent] = useState<Intent | null>(null)
-  const [deudaRama, setDeudaRama] = useState<DeudaRama | null>(null)
   const [deudaSentido, setDeudaSentido] = useState<DeudaSentido>('comprada')
   const [digits, setDigits] = useState('0')
   const [currency, setCurrency] = useState('EUR')
@@ -233,8 +215,8 @@ export function AddMovimientoModal({
   const [error, setError] = useState<string | null>(null)
   const [quick, setQuick] = useState<QuickGasto | null>(null)
 
-  const cashIntent = cashIntentOf(intent, deudaRama, deudaSentido)
-  const steps = stepsFor(intent, spreadOverTime, deudaRama)
+  const cashIntent = cashIntentOf(intent, deudaSentido)
+  const steps = stepsFor(intent, spreadOverTime)
   const fromDeuda = intent === 'deuda'
 
   useEffect(() => {
@@ -242,7 +224,6 @@ export function AddMovimientoModal({
     const today = todayISO()
     setStep('tipo')
     setIntent(null)
-    setDeudaRama(null)
     setDeudaSentido('comprada')
     setDigits('0')
     setCurrency('EUR')
@@ -350,27 +331,21 @@ export function AddMovimientoModal({
   function pickIntent(next: Intent) {
     resetDraft()
     setIntent(next)
-    setDeudaRama(null)
-    setDeudaSentido('comprada')
-    setStep(next === 'deuda' ? 'deudaTipo' : 'importe')
-  }
-
-  function pickDeudaRama(next: DeudaRama) {
-    resetDraft()
-    setDeudaRama(next)
     setDeudaSentido('comprada')
     if (next === 'deuda') {
       setPersona('Deudas')
       setStep('deudaSentido')
       return
     }
-    setPersona('Deudas')
     setStep('importe')
   }
 
   function pickDeudaSentido(next: DeudaSentido) {
     setDeudaSentido(next)
     setPersona('Deudas')
+    if (next === 'recibida' && !paymentMethod.trim()) {
+      setPaymentMethod('Bizum')
+    }
     setError(null)
     setStep('importe')
   }
@@ -567,7 +542,8 @@ export function AddMovimientoModal({
       const pago = resolvedFechaPago()
       const devengo = resolvedFechaDevengo()
       const ok = await onSave({
-        tipo: cashIntent,
+        tipo: fromDeuda ? 'deuda' : cashIntent,
+        deudaSentido: fromDeuda ? deudaSentido : undefined,
         cantidad: eur,
         originalAmount: original,
         currency: code,
@@ -576,7 +552,9 @@ export function AddMovimientoModal({
         fechaDevengo: devengo,
         description: description.trim() || undefined,
         merchant: merchant.trim() || undefined,
-        categoryGroup: persona.trim() || (fromDeuda ? 'Deudas' : 'Yo mismo'),
+        categoryGroup: fromDeuda
+          ? 'Deudas'
+          : persona.trim() || 'Yo mismo',
         subcategory: queValue,
         detail: detailValue || undefined,
         nota: detailValue || description.trim() || undefined,
@@ -736,7 +714,7 @@ export function AddMovimientoModal({
             >
               ←
             </button>
-            <h2 id={titleId}>{titleForStep(step, que)}</h2>
+            <h2 id={titleId}>{titleForStep(step, que, fromDeuda)}</h2>
           </div>
           <button
             type="button"
@@ -748,11 +726,7 @@ export function AddMovimientoModal({
           </button>
         </header>
 
-        {fromDeuda &&
-        deudaRama === 'deuda' &&
-        step !== 'tipo' &&
-        step !== 'deudaTipo' &&
-        step !== 'deudaSentido' ? (
+        {fromDeuda && step !== 'tipo' && step !== 'deudaSentido' ? (
           <div className="tipo-toggle" role="group" aria-label="Sentido de la deuda">
             <button
               type="button"
@@ -776,17 +750,13 @@ export function AddMovimientoModal({
           </div>
         ) : (cashIntent === 'ingreso' || cashIntent === 'gasto') &&
           step !== 'tipo' &&
-          step !== 'deudaTipo' &&
           step !== 'deudaSentido' ? (
           <div className="tipo-toggle" role="group" aria-label="Tipo de movimiento">
             <button
               type="button"
               className={`tipo-toggle__btn${cashIntent === 'gasto' ? ' is-active is-gasto' : ''}`}
               disabled={saving}
-              onClick={() => {
-                if (fromDeuda) setDeudaRama('gasto')
-                else setIntent('gasto')
-              }}
+              onClick={() => setIntent('gasto')}
             >
               Gasto
             </button>
@@ -795,8 +765,7 @@ export function AddMovimientoModal({
               className={`tipo-toggle__btn${cashIntent === 'ingreso' ? ' is-active is-ingreso' : ''}`}
               disabled={saving}
               onClick={() => {
-                if (fromDeuda) setDeudaRama('ingreso')
-                else setIntent('ingreso')
+                setIntent('ingreso')
                 setQuick(null)
               }}
             >
@@ -841,39 +810,6 @@ export function AddMovimientoModal({
               type="button"
               className="wizard-tipo__btn is-deuda"
               onClick={() => pickIntent('deuda')}
-            >
-              Deuda
-            </button>
-          </div>
-        ) : null}
-
-        {step === 'deudaTipo' ? (
-          <div className="wizard-tipo">
-            <button
-              type="button"
-              className="wizard-tipo__btn is-ingreso"
-              onClick={() => pickDeudaRama('ingreso')}
-            >
-              Ingreso
-            </button>
-            <button
-              type="button"
-              className="wizard-tipo__btn is-gasto"
-              onClick={() => pickDeudaRama('gasto')}
-            >
-              Gasto
-            </button>
-            <button
-              type="button"
-              className="wizard-tipo__btn is-transfer"
-              onClick={() => pickDeudaRama('transferencia')}
-            >
-              Transferencia
-            </button>
-            <button
-              type="button"
-              className="wizard-tipo__btn is-deuda"
-              onClick={() => pickDeudaRama('deuda')}
             >
               Deuda
             </button>
@@ -1028,7 +964,11 @@ export function AddMovimientoModal({
                 autoFocus
                 rows={3}
                 maxLength={120}
-                placeholder="Comercio o persona (deudor)"
+                placeholder={
+                  fromDeuda
+                    ? 'Persona que debe o que te paga'
+                    : 'Comercio o persona (deudor)'
+                }
                 value={merchant}
                 disabled={saving}
                 onChange={(e) => setMerchant(e.target.value)}
@@ -1323,7 +1263,6 @@ export function AddMovimientoModal({
         ) : null}
 
         {step !== 'tipo' &&
-        step !== 'deudaTipo' &&
         step !== 'deudaSentido' &&
         step !== 'importe' &&
         step !== 'descripcion' &&

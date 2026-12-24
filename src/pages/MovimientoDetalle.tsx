@@ -7,7 +7,10 @@ import { getCategoriaMeta, resolveMovimientoIcon } from '../data/categorias'
 import { APP_NAME } from '../lib/appName'
 import { formatFecha, formatMoney } from '../lib/format'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
-import { clasificarTipoMovimiento } from '../types/movimientos'
+import {
+  clasificarTipoMovimiento,
+  efectoCajaMovimiento,
+} from '../types/movimientos'
 import './MovimientoDetalle.css'
 
 export function MovimientoDetalle() {
@@ -39,9 +42,11 @@ export function MovimientoDetalle() {
     detail: movimiento.detail,
     categoryGroup: movimiento.categoryGroup,
   })
-  const kind = clasificarTipoMovimiento(movimiento)
+  const kind = efectoCajaMovimiento(movimiento)
+  const sheetKind = clasificarTipoMovimiento(movimiento)
   const isTransfer = kind === 'transferencia'
-  const isGasto = kind === 'gasto'
+  const isDeuda = sheetKind === 'deuda'
+  const isGasto = sheetKind === 'gasto'
   const personas = movimiento.personas ?? []
   const line = formatMovimientoLine({
     merchant: movimiento.merchant,
@@ -58,12 +63,12 @@ export function MovimientoDetalle() {
   })
   const amountClass = isTransfer
     ? 'detalle__amount--transferencia'
-    : isGasto
+    : kind === 'gasto'
       ? 'detalle__amount--gasto'
       : 'detalle__amount--ingreso'
   const amountLabel = isTransfer
     ? formatEur(movimiento.cantidad)
-    : `${isGasto ? '−' : '+'}${formatEur(movimiento.cantidad)}`
+    : `${kind === 'gasto' ? '−' : '+'}${formatEur(movimiento.cantidad)}`
 
   function handleAddPersona(e: FormEvent) {
     e.preventDefault()
@@ -84,7 +89,8 @@ export function MovimientoDetalle() {
         </div>
         <div>
           <p className="page__eyebrow">
-            {APP_NAME} · {isTransfer ? 'Transferencia' : meta.label}
+            {APP_NAME} ·{' '}
+            {isTransfer ? 'Transferencia' : isDeuda ? 'Deuda' : meta.label}
           </p>
           <h1 className={amountClass}>{amountLabel}</h1>
           {line ? <p className="detalle__line">{line}</p> : null}
@@ -202,7 +208,9 @@ export function MovimientoDetalle() {
         </div>
       ) : (
         <p className="detalle__hint">
-          Los ingresos no tienen control de Bizum. Solo los gastos compartidos.
+          {isDeuda
+            ? 'En una deuda, el deudor o quien te paga queda en Comercio - Deudor.'
+            : 'Los ingresos no tienen control de Bizum. Solo los gastos compartidos.'}
         </p>
       )}
 

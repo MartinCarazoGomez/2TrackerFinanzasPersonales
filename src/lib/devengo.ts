@@ -53,6 +53,7 @@ function toDevengo(
     id,
     parentId: m.id,
     tipo: m.tipo,
+    deudaSentido: m.deudaSentido,
     cantidad,
     categoria: m.categoria,
     fecha,

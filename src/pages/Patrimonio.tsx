@@ -113,6 +113,8 @@ export function Patrimonio() {
         devengos.map((item) => ({
           fecha: item.fecha,
           tipo: item.tipo,
+          deudaSentido: item.deudaSentido,
+          categoryGroup: item.categoryGroup,
           cantidad: item.cantidad,
         })),
         [],
@@ -321,9 +323,9 @@ const PatrimonioCard = memo(function PatrimonioCard({
       ) : model.portfolioFromSheet ? (
         <p className="evo-card__note">
           Cada día suma el cierre y la cantidad del historial. Bitcoin cuenta
-          desde 2022. Antes del 25 nov 2026 el efectivo es el saldo de inicio
-          de Cash; desde esa fecha es el cash de cada día. El valor de hoy es
-          el de la hoja.
+          desde 2022. Antes del 1 jul 2026 el efectivo es el saldo de inicio
+          menos 1.500 €; desde esa fecha es el saldo de inicio, y desde el 25
+          nov 2026 es el cash de cada día. El valor de hoy es el de la hoja.
         </p>
       ) : (
         <>

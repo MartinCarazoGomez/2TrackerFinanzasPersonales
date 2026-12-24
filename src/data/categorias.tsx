@@ -217,6 +217,7 @@ export function resolveMovimientoIcon(parts: HintParts): IconFn {
   )
 
   if (
+    parts.tipo === 'deuda' ||
     blob.includes('deuda') ||
     blob.includes('windback') ||
     blob.includes('rewind')

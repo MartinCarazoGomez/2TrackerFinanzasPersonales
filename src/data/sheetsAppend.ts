@@ -80,6 +80,7 @@ export function movimientoToSheetFields(
   m: Pick<
     Movimiento,
     | 'tipo'
+    | 'deudaSentido'
     | 'cantidad'
     | 'categoria'
     | 'fecha'
@@ -103,7 +104,9 @@ export function movimientoToSheetFields(
 ): AppendFields {
   const col = SHEETS_CONFIG.movimientos.columns
   const isTransfer = m.tipo === 'transferencia'
-  const isIngreso = m.tipo === 'ingreso'
+  const isDeuda = m.tipo === 'deuda'
+  const isIngreso =
+    m.tipo === 'ingreso' || (isDeuda && m.deudaSentido === 'recibida')
   // Importe Original (E). Importe (EUR) (F) es fórmula (E + G Moneda).
   const originalBase =
     m.originalAmount != null ? m.originalAmount : m.cantidad
@@ -116,7 +119,7 @@ export function movimientoToSheetFields(
     m.subcategory ||
     QUE_BY_CATEGORIA[m.categoria] ||
     SHEETS_CONFIG.movimientos.fallbackCategory
-  const persona = m.categoryGroup || 'Yo mismo'
+  const persona = isDeuda ? 'Deudas' : m.categoryGroup || 'Yo mismo'
   // Nota del modal → Detalle. Comercio solo si viene explícito.
   const merchant = m.merchant || ''
   const detail = m.detail || m.nota || ''

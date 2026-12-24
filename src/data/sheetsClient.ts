@@ -10,6 +10,7 @@ import type {
 } from '../types/movimientos'
 import {
   clasificarTipoMovimiento,
+  deudaSentidoFromSigned,
   tipoOperacionFromSheet,
 } from '../types/movimientos'
 
@@ -285,6 +286,10 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     const endDate = parseSheetDate(row[col.endDate] ?? '') || undefined
     const daysRuleRaw = row[col.daysRule] ?? ''
 
+    const amountSigned =
+      Number.isFinite(originalAmount) && originalAmount !== 0
+        ? originalAmount
+        : amount
     const tipoFromCol =
       tipoOperacionFromSheet(row[col.tipoOperacion] ?? '') ?? undefined
     const tipo: MovimientoTipo =
@@ -295,11 +300,11 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
         subcategory: subcategory || undefined,
         detail: detail || undefined,
         description: description || undefined,
-        amountSigned:
-          Number.isFinite(originalAmount) && originalAmount !== 0
-            ? originalAmount
-            : amount,
+        categoryGroup: categoryGroup || undefined,
+        amountSigned,
       })
+    const deudaSentido =
+      tipo === 'deuda' ? deudaSentidoFromSigned(amountSigned) : undefined
     const categoria = mapCategoria(subcategory, detail, categoryGroup)
     const labelBits = [merchant, detail || subcategory || categoryGroup].filter(
       Boolean,
@@ -321,6 +326,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       id,
       source: 'sheets',
       tipo,
+      deudaSentido,
       cantidad: Math.abs(amount),
       categoria,
       fecha: datePaid,

@@ -17,7 +17,8 @@ function isTipo(value: unknown): value is TipoVistaFiltro {
     value === 'todos' ||
     value === 'ingreso' ||
     value === 'gasto' ||
-    value === 'transferencia'
+    value === 'transferencia' ||
+    value === 'deuda'
   )
 }
 

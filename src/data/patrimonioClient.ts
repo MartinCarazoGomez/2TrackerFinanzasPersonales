@@ -36,11 +36,14 @@ type CashFlow = { date: string; delta: number }
 
 /** Primer día con movimientos de cash en Gastos Martin. */
 const CASH_TRACKING_START = '2026-11-25'
+/** Ajuste orientativo solo para la gráfica: el 1 jul 2026 entró este efectivo. */
+const CASH_TOPUP_DATE = '2026-07-01'
+const CASH_TOPUP_EUR = 1500
 
 type Ledger = {
   from: string | null
   cashEur: number
-  /** Suma de Saldo Inicial de Cash, en EUR. Se usa antes de CASH_TRACKING_START. */
+  /** Suma de Saldo Inicial de Cash, en EUR. Antes del 1 jul 2026 se restan 1.500 €. */
   cashInicialEur: number
   cashFrom: string
   /** Flujos de cash desde cashFrom: gastos, ingresos y operaciones de cartera. */
@@ -389,8 +392,11 @@ async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
   const priceAt = markets.map((series) => priceCursor(series))
   const currencyAt = markets.map((series) => series?.currency ?? 'EUR')
   const trackedCashAt = cashCursor(ledger.cashFlows, ledger.cashEur)
-  const cashAt = (day: string) =>
-    day < ledger.cashFrom ? ledger.cashInicialEur : trackedCashAt(day)
+  const cashAt = (day: string) => {
+    if (day >= ledger.cashFrom) return trackedCashAt(day)
+    if (day < CASH_TOPUP_DATE) return ledger.cashInicialEur - CASH_TOPUP_EUR
+    return ledger.cashInicialEur
+  }
 
   const steps: Step[] = []
   for (const day of eachDay(from, to)) {

@@ -19,7 +19,8 @@ export type VisibleMonth = {
 
 type MoneyItem = {
   id: string
-  tipo: 'ingreso' | 'gasto' | 'transferencia'
+  tipo: 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
+  deudaSentido?: 'comprada' | 'recibida'
   cantidad: number
   fecha: string
 }

@@ -12,7 +12,11 @@ import { formatFecha } from '../lib/format'
 import { groupByMonthAndWeek, sumByTipo } from '../lib/groupByPeriod'
 import { formatMovimientoLine } from '../lib/movimientoLabel'
 import { etiquetaVistaFiltro } from '../lib/movimientoVistaFilter'
-import { clasificarTipoMovimiento, type Devengo } from '../types/movimientos'
+import {
+  clasificarTipoMovimiento,
+  efectoCajaMovimiento,
+  type Devengo,
+} from '../types/movimientos'
 import './Movimientos.css'
 import './Devengados.css'
 
@@ -187,11 +191,12 @@ function DevengoRow({ d }: { d: Devengo }) {
       spreadOverTime: d.spreadOverTime,
     }) || meta.label
 
-  const kind = clasificarTipoMovimiento(d)
+  const kind = efectoCajaMovimiento(d)
+  const isDeuda = clasificarTipoMovimiento(d) === 'deuda'
   return (
     <Link
       to={`/movimiento/${d.parentId}`}
-      className={`mov-row mov-row--${kind}`}
+      className={`mov-row mov-row--${kind}${isDeuda ? ' mov-row--deuda' : ''}`}
       role="listitem"
     >
       <div className="mov-row__icon" aria-hidden="true">

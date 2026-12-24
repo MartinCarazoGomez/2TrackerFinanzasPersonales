@@ -1,3 +1,4 @@
+import { efectoCajaMovimiento } from '../types/movimientos'
 import { convertAmount } from './fx'
 
 /**
@@ -41,7 +42,9 @@ export type PatrimonioModel = {
 
 type FlowMovement = {
   fecha: string
-  tipo: 'ingreso' | 'gasto' | 'transferencia'
+  tipo: 'ingreso' | 'gasto' | 'transferencia' | 'deuda'
+  deudaSentido?: 'comprada' | 'recibida'
+  categoryGroup?: string
   /** Importe en euros. */
   cantidad: number
 }
@@ -178,8 +181,9 @@ export function buildPatrimonioModel(
     if (!isISODate(m.fecha)) continue
     const amount = toDisplay(Math.abs(m.cantidad), 'EUR', display, rates, ratesBase)
     if (!Number.isFinite(amount)) continue
-    if (m.tipo === 'transferencia') continue
-    if (m.tipo === 'ingreso') {
+    const kind = efectoCajaMovimiento(m)
+    if (kind === 'transferencia') continue
+    if (kind === 'ingreso') {
       ingresos.push({ fecha: m.fecha, amount })
       cashByDate.set(m.fecha, (cashByDate.get(m.fecha) ?? 0) + amount)
     } else {

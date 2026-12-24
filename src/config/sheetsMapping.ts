@@ -45,7 +45,7 @@ export const SHEETS_CONFIG = {
       /** Hora local del envío, HH:MM:SS. No se pide en el formulario. */
       horaRegistro: 'Hora Registro',
       dateAccrual: 'Fecha Devengo',
-      /** C: Gasto | Ingreso | Transferencia */
+      /** D: Gasto | Ingreso | Transferencia | Deuda */
       tipoOperacion: 'Tipo de operación',
       originalAmount: 'Importe Original',
       /**
