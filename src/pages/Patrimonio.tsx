@@ -320,8 +320,10 @@ const PatrimonioCard = memo(function PatrimonioCard({
         <p className="evo-card__note">Sin saldo ni cartera en este periodo.</p>
       ) : model.portfolioFromSheet ? (
         <p className="evo-card__note">
-          Cada día suma el cierre, la cantidad del historial y el efectivo.
-          El valor de hoy es el de la hoja.
+          Cada día suma el cierre y la cantidad del historial. Bitcoin cuenta
+          desde 2022. Antes del 25 nov 2026 el efectivo es el saldo de inicio
+          de Cash; desde esa fecha es el cash de cada día. El valor de hoy es
+          el de la hoja.
         </p>
       ) : (
         <>

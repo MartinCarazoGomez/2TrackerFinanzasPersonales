@@ -34,10 +34,16 @@ type Holding = {
 
 type CashFlow = { date: string; delta: number }
 
+/** Primer día con movimientos de cash en Gastos Martin. */
+const CASH_TRACKING_START = '2026-11-25'
+
 type Ledger = {
   from: string | null
   cashEur: number
-  /** Cambio de efectivo de cada operación, para no perder la caja al comprar o vender. */
+  /** Suma de Saldo Inicial de Cash, en EUR. Se usa antes de CASH_TRACKING_START. */
+  cashInicialEur: number
+  cashFrom: string
+  /** Flujos de cash desde cashFrom: gastos, ingresos y operaciones de cartera. */
   cashFlows: CashFlow[]
   holdings: Holding[]
 }
@@ -118,7 +124,7 @@ function priceCursor(series: CloseSeries | null): (date: string) => number | nul
 
 /**
  * Efectivo al cierre de `day`, reconstruido hacia atrás desde el saldo de hoy.
- * Una compra o aportación baja la caja; una venta, retirada o dividendo la sube.
+ * Solo se usa desde el primer día con historial de cash.
  */
 function cashCursor(flows: CashFlow[], cashToday: number): (date: string) => number {
   const byDate = new Map<string, number>()
@@ -175,11 +181,42 @@ function collapseDays(changes: QtyStep[]): QtyStep[] {
   return out
 }
 
+function cashInicialEur(rows: Row[]): number {
+  const cashCol = SHEETS_CONFIG.patrimonio.efectivo.columns
+  let sum = 0
+  for (const row of rows) {
+    const cuenta = (row[cashCol.cuenta] ?? '').trim()
+    if (!cuenta) continue
+    const inicial = num(row[cashCol.saldoInicial])
+    if (!Number.isFinite(inicial)) continue
+    const fx = num(row[cashCol.tipoCambioEur])
+    const rate = Number.isFinite(fx) && fx > 0 ? fx : 1
+    sum += inicial * rate
+  }
+  return sum
+}
+
+function gastosCashFlows(rows: Row[]): CashFlow[] {
+  const col = SHEETS_CONFIG.movimientos.columns
+  const out: CashFlow[] = []
+  for (const row of rows) {
+    const tipo = (row[col.tipoOperacion] ?? '').trim().toLowerCase()
+    if (tipo.startsWith('transfer')) continue
+    const date = sheetDay(row[col.datePaid])
+    if (!date || date < CASH_TRACKING_START) continue
+    const eur = num(row[col.amount] || row[col.originalAmount])
+    if (!Number.isFinite(eur) || eur === 0) continue
+    out.push({ date, delta: eur })
+  }
+  return out
+}
+
 function buildLedger(input: {
   posiciones: Row[]
   historial: Row[]
   cripto: Row[]
   efectivo: Row[]
+  gastos: Row[]
 }): Ledger {
   const cfg = SHEETS_CONFIG.patrimonio
   const posCol = cfg.posiciones.columns
@@ -233,6 +270,7 @@ function buildLedger(input: {
     const valor = num(row[cashCol.valorEur])
     if (Number.isFinite(valor)) cashEur += valor
   }
+  const inicialEur = cashInicialEur(input.efectivo)
 
   const ops = input.historial
     .map((row) => ({
@@ -253,7 +291,9 @@ function buildLedger(input: {
 
   for (const op of ops) {
     const delta = cashDelta(op.tipo, op.eur)
-    if (delta != null) cashFlows.push({ date: op.fecha, delta })
+    if (delta != null && op.fecha >= CASH_TRACKING_START) {
+      cashFlows.push({ date: op.fecha, delta })
+    }
     const flow = flowOf(op.tipo)
     if (flow === 'ignore') continue
     const shares = Number.isFinite(op.cantidad) ? Math.abs(op.cantidad) : 0
@@ -306,7 +346,16 @@ function buildLedger(input: {
     })
   }
 
-  return { from, cashEur, cashFlows, holdings }
+  cashFlows.push(...gastosCashFlows(input.gastos))
+
+  return {
+    from,
+    cashEur,
+    cashInicialEur: inicialEur,
+    cashFrom: CASH_TRACKING_START,
+    cashFlows,
+    holdings,
+  }
 }
 
 async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
@@ -339,7 +388,9 @@ async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
   const qtyAt = ledger.holdings.map((holding) => qtyCursor(holding.qtySteps))
   const priceAt = markets.map((series) => priceCursor(series))
   const currencyAt = markets.map((series) => series?.currency ?? 'EUR')
-  const cashAt = cashCursor(ledger.cashFlows, ledger.cashEur)
+  const trackedCashAt = cashCursor(ledger.cashFlows, ledger.cashEur)
+  const cashAt = (day: string) =>
+    day < ledger.cashFrom ? ledger.cashInicialEur : trackedCashAt(day)
 
   const steps: Step[] = []
   for (const day of eachDay(from, to)) {
@@ -371,11 +422,14 @@ async function valueLedger(ledger: Ledger): Promise<PatrimonioSheetData> {
 export async function fetchPatrimonioSheet(): Promise<PatrimonioSheetData> {
   const cfg = SHEETS_CONFIG.patrimonio
   const id = cfg.spreadsheetId
-  const [posiciones, historial, cripto, efectivo] = await Promise.all([
+  const [posiciones, historial, cripto, efectivo, gastos] = await Promise.all([
     fetchRows(id, cfg.posiciones.gid),
     fetchRows(id, cfg.historial.gid),
     fetchRows(id, cfg.cripto.gid),
     fetchRows(id, cfg.efectivo.gid),
+    fetchRows(SHEETS_CONFIG.spreadsheetId, SHEETS_CONFIG.movimientos.gid),
   ])
-  return valueLedger(buildLedger({ posiciones, historial, cripto, efectivo }))
+  return valueLedger(
+    buildLedger({ posiciones, historial, cripto, efectivo, gastos }),
+  )
 }

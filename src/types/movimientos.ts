@@ -109,6 +109,8 @@ export type Movimiento = {
   categoria: Categoria
   /** Fecha de pago (cash) — Fecha Pago. */
   fecha: string
+  /** Hora de registro en la hoja (Hora Registro), HH:MM:SS. */
+  hora?: string
   /** Fecha de asignación (devengo) — Fecha Devengo. */
   fechaDevengo?: string
   nota?: string
@@ -146,6 +148,8 @@ export type Devengo = {
   cantidad: number
   categoria: Categoria
   fecha: string
+  /** Hora de registro del movimiento padre. */
+  hora?: string
   merchant?: string
   description?: string
   currency?: string

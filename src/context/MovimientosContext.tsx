@@ -16,6 +16,7 @@ import {
 import { fetchMovimientosFromSheets } from '../data/sheetsClient'
 import { APP_STORAGE_PREFIX } from '../lib/appName'
 import { buildDevengos } from '../lib/devengo'
+import { compareMasRecientePrimero, horaFromDate } from '../lib/movimientoSort'
 import type { Devengo, Movimiento, PersonaGasto } from '../types/movimientos'
 
 const STORAGE_KEY = `${APP_STORAGE_PREFIX}-movimientos`
@@ -84,11 +85,7 @@ function saveJson(key: string, value: unknown) {
 }
 
 function sortCronologico(items: Movimiento[]): Movimiento[] {
-  return [...items].sort((a, b) => {
-    const byFecha = b.fecha.localeCompare(a.fecha)
-    if (byFecha !== 0) return byFecha
-    return b.creadoEn.localeCompare(a.creadoEn)
-  })
+  return [...items].sort(compareMasRecientePrimero)
 }
 
 function applyPersonasOverlay(
@@ -197,12 +194,14 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
 
   const addMovimiento = useCallback(
     async (input: NuevoMovimiento): Promise<boolean> => {
+      const now = new Date()
       const nuevo: Movimiento = {
         ...input,
         source: 'local',
         personas: input.tipo === 'gasto' ? (input.personas ?? []) : undefined,
         id: crypto.randomUUID(),
-        creadoEn: new Date().toISOString(),
+        hora: input.hora ?? horaFromDate(now),
+        creadoEn: now.toISOString(),
       }
       setMovimientos((prev) => sortCronologico([nuevo, ...prev]))
       setWriteStatus('writing')

@@ -1,7 +1,7 @@
 .modal-root {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 90;
   display: grid;
   place-items: end center;
 }
@@ -267,6 +267,21 @@
 .wizard-tipo__btn.is-transfer {
   background: var(--transfer-soft);
   color: var(--transfer);
+}
+
+.wizard-tipo__btn.is-deuda {
+  background: #b4530918;
+  color: #b45309;
+}
+
+.wizard-tipo__btn.is-deuda.is-selected {
+  background: #b45309;
+  color: #fff;
+}
+
+.tipo-toggle__btn.is-active.is-deuda {
+  background: #b4530918;
+  color: #b45309;
 }
 
 .wizard-transfer {

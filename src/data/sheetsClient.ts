@@ -1,5 +1,6 @@
 import { SHEETS_CONFIG } from '../config/sheetsMapping'
 import { parseAmount, parseCsv, rowsToObjects } from '../lib/csv'
+import { compareMasRecientePrimero, parseSheetTime } from '../lib/movimientoSort'
 import { describeNetworkError, describeSheetsHttpFailure } from './sheetsHttp'
 import type {
   Categoria,
@@ -259,6 +260,7 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
 
   objects.forEach((row, index) => {
     const datePaid = parseSheetDate(row[col.datePaid] ?? '')
+    const hora = parseSheetTime(row[col.horaRegistro] ?? '')
     const dateAccrual = parseSheetDate(row[col.dateAccrual] ?? '')
     const amountRaw = row[col.amount] ?? ''
     const originalRaw = row[col.originalAmount] ?? ''
@@ -322,9 +324,10 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
       cantidad: Math.abs(amount),
       categoria,
       fecha: datePaid,
+      hora,
       fechaDevengo: dateAccrual || undefined,
       nota,
-      creadoEn: `${datePaid}T12:00:00.000Z`,
+      creadoEn: `${datePaid}T${hora ?? '00:00:00'}`,
       merchant: merchant || undefined,
       description: description || undefined,
       paymentMethod: paymentMethod || undefined,
@@ -345,9 +348,5 @@ export async function fetchMovimientosFromSheets(): Promise<SheetsMovimiento[]> 
     })
   })
 
-  return out.sort((a, b) => {
-    const byFecha = b.fecha.localeCompare(a.fecha)
-    if (byFecha !== 0) return byFecha
-    return b.creadoEn.localeCompare(a.creadoEn)
-  })
+  return out.sort(compareMasRecientePrimero)
 }

@@ -1,4 +1,12 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import {
+  HashRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
 import { UpdateBanner } from './components/UpdateBanner'
 import { MovimientosProvider } from './context/MovimientosContext'
@@ -14,6 +22,26 @@ import { Patrimonio } from './pages/Patrimonio'
 import { Portfolio } from './pages/Portfolio'
 import './App.css'
 
+/** Al abrir la web, entra siempre en Gastos. Los detalles concretos se respetan. */
+function StartOnGastos() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    const path = location.pathname
+    const deepLink =
+      path.startsWith('/movimiento/') || /^\/portfolio\/[^/]+$/.test(path)
+    if (!deepLink && path !== '/') {
+      navigate('/', { replace: true })
+    }
+  }, [location.pathname, navigate])
+
+  return null
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -22,6 +50,7 @@ export default function App() {
         <PortfolioProvider>
           {/* HashRouter: ideal para GitHub Pages sin configuración de servidor */}
           <HashRouter>
+            <StartOnGastos />
             <div className="app-shell">
               <main className="app-main">
                 <Routes>

@@ -1,3 +1,4 @@
+import { compareMasRecientePrimero } from './movimientoSort'
 import type { DaysRule, Devengo, Movimiento } from '../types/movimientos'
 
 function parseISODate(iso: string): Date | null {
@@ -55,6 +56,7 @@ function toDevengo(
     cantidad,
     categoria: m.categoria,
     fecha,
+    hora: m.hora,
     merchant: m.merchant,
     description: m.description,
     currency: m.currency,
@@ -102,9 +104,5 @@ export function buildDevengos(movimientos: Movimiento[]): Devengo[] {
     })
   }
 
-  return result.sort((a, b) => {
-    const byFecha = b.fecha.localeCompare(a.fecha)
-    if (byFecha !== 0) return byFecha
-    return b.id.localeCompare(a.id)
-  })
+  return result.sort(compareMasRecientePrimero)
 }

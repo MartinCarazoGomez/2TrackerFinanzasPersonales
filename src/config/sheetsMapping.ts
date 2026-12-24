@@ -271,6 +271,8 @@ export const SHEETS_CONFIG = {
         /** Cabecera real de la pestaña Cash. */
         saldo: 'Saldo Actual',
         valorEur: 'Valor Actual (EUR)',
+        saldoInicial: 'Saldo Inicial',
+        tipoCambioEur: 'Tipo Cambio EUR',
         notas: 'Notas',
       },
     },
