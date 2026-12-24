@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -45,6 +46,8 @@ export function PeriodList<T extends MoneyItem>({
     () => new Set(),
   )
   const [activeYear, setActiveYear] = useState<number | null>(null)
+  /** Evita que el scroll del salto de año cambie el año activo a mitad de camino. */
+  const yearLockRef = useRef<number | null>(null)
 
   const years = useMemo(() => {
     const set = new Set<number>()
@@ -89,6 +92,7 @@ export function PeriodList<T extends MoneyItem>({
         const visible = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (yearLockRef.current != null) return
         if (!visible?.target.id.startsWith('period-year-')) return
         const y = Number(visible.target.id.replace('period-year-', ''))
         if (Number.isFinite(y)) setActiveYear(y)
@@ -120,24 +124,28 @@ export function PeriodList<T extends MoneyItem>({
   const goToYear = useCallback(
     (year: number) => {
       const keys = (monthsByYear.get(year) ?? []).map((month) => month.key)
+      const currentYear = activeYear ?? years[0] ?? null
       setCollapsed((prev) => {
-        const yearClosed =
-          keys.length > 0 && keys.every((key) => prev.has(key))
-        if (activeYear === year && yearClosed) {
-          const next = new Set(prev)
-          for (const key of keys) next.delete(key)
+        const next = new Set(prev)
+        if (currentYear === year) {
+          for (const key of keys) next.add(key)
           return next
         }
-        return new Set(months.map((month) => month.key))
+        for (const key of keys) next.delete(key)
+        return next
       })
       setActiveYear(year)
+      yearLockRef.current = year
       window.requestAnimationFrame(() => {
         document
           .getElementById(`period-year-${year}`)
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
+      window.setTimeout(() => {
+        if (yearLockRef.current === year) yearLockRef.current = null
+      }, 900)
     },
-    [activeYear, months, monthsByYear],
+    [activeYear, monthsByYear, years],
   )
 
   if (months.length === 0) return null

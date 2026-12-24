@@ -179,8 +179,9 @@ const FlowCard = memo(function FlowCard({
   accrual: PatrimonioModel
   format: (n: number) => string
 }) {
-  const [preset, setPreset] = useState<RangePresetId>('3m')
-  const [devengados, setDevengados] = useState(false)
+  const [preset, setPreset] = useState<RangePresetId>('1m')
+  const [devengados, setDevengados] = useState(true)
+  const [ajustar, setAjustar] = useState(false)
   const source = devengados ? accrual : model
   const bounds = presetBounds(preset, todayISO(), source.earliest)
   const ingresos = seriesFor(source, 'ingreso', bounds.from, bounds.to)
@@ -188,23 +189,37 @@ const FlowCard = memo(function FlowCard({
   const totalIngresos = totalOf(ingresos, 'sum')
   const totalGastos = totalOf(gastos, 'sum')
   const empty = totalIngresos === 0 && totalGastos === 0
+  const yDomain = ajustar ? fittedDomain([...ingresos, ...gastos]) : undefined
 
   return (
     <article className="evo-card evo-card--flow">
       <div className="evo-card__top evo-card__top--stack">
         <div className="evo-card__title-row">
           <h2>Ingresos y gastos</h2>
-          <button
-            type="button"
-            className={`flow-switch${devengados ? ' is-on' : ''}`}
-            aria-pressed={devengados}
-            onClick={() => setDevengados((on) => !on)}
-          >
-            Devengados
-            <span className="flow-switch__track" aria-hidden="true">
-              <span className="flow-switch__knob" />
-            </span>
-          </button>
+          <div className="evo-card__switches">
+            <button
+              type="button"
+              className={`flow-switch${ajustar ? ' is-on' : ''}`}
+              aria-pressed={ajustar}
+              onClick={() => setAjustar((on) => !on)}
+            >
+              Ajustar
+              <span className="flow-switch__track" aria-hidden="true">
+                <span className="flow-switch__knob" />
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`flow-switch${devengados ? ' is-on' : ''}`}
+              aria-pressed={devengados}
+              onClick={() => setDevengados((on) => !on)}
+            >
+              Devengados
+              <span className="flow-switch__track" aria-hidden="true">
+                <span className="flow-switch__knob" />
+              </span>
+            </button>
+          </div>
         </div>
         <div className="evo-card__metrics">
           <div className="evo-card__metric-line evo-card__metric-line--ingreso">
@@ -228,8 +243,13 @@ const FlowCard = memo(function FlowCard({
         primaryTipLabel="Ingresos"
         overlayTipLabel="Gastos"
         formatValue={format}
-        baselineZero
-        ariaLabel={`Ingresos y gastos${devengados ? ' devengados' : ''}. ${presetTitle(preset)}. Ingresos ${format(totalIngresos)}. Gastos ${format(totalGastos)}`}
+        baselineZero={!yDomain || yDomain.min <= 0}
+        yDomain={yDomain}
+        ariaLabel={`Ingresos y gastos${devengados ? ' devengados' : ''}. ${presetTitle(preset)}. Ingresos ${format(totalIngresos)}. Gastos ${format(totalGastos)}${
+          yDomain
+            ? `. Escala de ${format(yDomain.min)} a ${format(yDomain.max)}`
+            : ''
+        }`}
       />
 
       {empty ? (
@@ -253,7 +273,7 @@ const PatrimonioCard = memo(function PatrimonioCard({
   color: string
 }) {
   const [preset, setPreset] = useState<RangePresetId>('3m')
-  const [ajustar, setAjustar] = useState(false)
+  const [ajustar, setAjustar] = useState(true)
   const bounds = presetBounds(preset, todayISO(), model.earliest)
   const points = seriesFor(model, 'patrimonio', bounds.from, bounds.to)
   const yDomain = ajustar ? thousandDomain(points) : undefined
@@ -349,16 +369,33 @@ const PatrimonioCard = memo(function PatrimonioCard({
 
 /** Límites al millar inferior del mínimo y al millar superior del máximo. */
 function thousandDomain(points: SeriesPoint[]): { min: number; max: number } {
-  if (points.length === 0) return { min: 0, max: 1000 }
+  return fittedDomain(points, 1000)
+}
+
+/** Encaja la escala al mínimo y máximo visibles, con un paso redondo. */
+function fittedDomain(
+  points: SeriesPoint[],
+  step?: number,
+): { min: number; max: number } {
+  if (points.length === 0) return { min: 0, max: step ?? 1 }
   const dataMin = Math.min(...points.map((point) => point.value))
   const dataMax = Math.max(...points.map((point) => point.value))
-  let min = Math.floor(dataMin / 1000) * 1000
-  let max = Math.ceil(dataMax / 1000) * 1000
+  const unit = step ?? niceStep(Math.max(dataMax - dataMin, Math.abs(dataMax), 1))
+  let min = Math.floor(dataMin / unit) * unit
+  let max = Math.ceil(dataMax / unit) * unit
   if (max <= min) {
-    min -= 1000
-    max += 1000
+    min -= unit
+    max += unit
   }
   return { min, max }
+}
+
+function niceStep(span: number): number {
+  if (span >= 10_000) return 1000
+  if (span >= 1000) return 100
+  if (span >= 100) return 10
+  if (span >= 10) return 1
+  return 0.5
 }
 
 function totalOf(points: SeriesPoint[], mode: 'sum' | 'level'): number {
