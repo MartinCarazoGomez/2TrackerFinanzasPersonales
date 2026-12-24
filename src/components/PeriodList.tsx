@@ -127,7 +127,8 @@ export function PeriodList<T extends MoneyItem>({
       const currentYear = activeYear ?? years[0] ?? null
       setCollapsed((prev) => {
         const next = new Set(prev)
-        if (currentYear === year) {
+        const yearOpen = keys.some((key) => !prev.has(key))
+        if (currentYear === year && yearOpen) {
           for (const key of keys) next.add(key)
           return next
         }

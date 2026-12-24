@@ -181,7 +181,7 @@ const FlowCard = memo(function FlowCard({
 }) {
   const [preset, setPreset] = useState<RangePresetId>('1m')
   const [devengados, setDevengados] = useState(true)
-  const [ajustar, setAjustar] = useState(false)
+  const [ajustar, setAjustar] = useState(true)
   const source = devengados ? accrual : model
   const bounds = presetBounds(preset, todayISO(), source.earliest)
   const ingresos = seriesFor(source, 'ingreso', bounds.from, bounds.to)
